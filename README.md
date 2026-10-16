@@ -1,0 +1,189 @@
+# Robustnost detektoru deepfake obličejů vůči kompresi a opakovanému sdílení
+
+Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úspěšnost detektorů deepfake obličejů, a navrhnout opatření, které jejich robustnost zlepší.
+
+## Datové sady
+
+- DeepFakeFace
+  - V projektu je použita podmnožina manuálně vybravých 300 vhodných vzorků.
+  - Odkaz: https://huggingface.co/datasets/OpenRL/DeepFakeFace
+  - `manually_select_dff.py`
+
+- Human-Indistinguishable Deepfake (HiDF)
+  - V projektu je použita podmnožina 300 vzorků.
+  - Odkaz: https://github.com/DSAIL-SKKU/HiDF
+  - `download_hidf.py`
+
+<table>
+  <tr>
+    <th>Dataset</th>
+    <th>Kategorie</th>
+    <th>Třída</th>
+    <th align="right">Počet</th>
+  </tr>
+  <tr>
+    <td rowspan="5"><strong>DeepFakeFace</strong></td>
+    <td>wiki</td>
+    <td>Real</td>
+    <td align="right">150</td>
+  </tr>
+  <tr><td>text2img</td><td>Fake</td><td align="right">50</td></tr>
+  <tr><td>inpainting</td><td>Fake</td><td align="right">50</td></tr>
+  <tr><td>insight</td><td>Fake</td><td align="right">50</td></tr>
+  <tr>
+    <td></td>
+    <td></td>
+    <td align="right"><strong>300</strong></td>
+  </tr>
+  <tr>
+    <td rowspan="3"><strong>HiDF</strong></td>
+    <td>real</td>
+    <td>Real</td>
+    <td align="right">150</td>
+  </tr>
+  <tr><td>fake</td><td>Fake</td><td align="right">150</td></tr>
+  <tr>
+    <td></td>
+    <td></td>
+    <td align="right"><strong>300</strong></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><strong>Celkem</strong></td>
+    <td></td>
+    <td align="right"><strong>600</strong></td>
+  </tr>
+</table>
+
+## Metacentrum setup
+
+Zkopírování projektu:
+
+```bash
+rsync -avR \
+  external/DeepfakeBench \
+  scripts \
+  data/DeepFakeFace \
+  xmachu05@skirit.metacentrum.cz:/auto/brno2/brno2/xmachu05/BIO/project/
+```
+
+Interaktivní CPU job:
+
+```bash
+qsub -I \
+  -l select=1:ncpus=4:mem=16gb:scratch_local=20gb \
+  -l walltime=03:00:00
+```
+
+Nastavení dočasné složky:
+
+```bash
+mkdir -p "$SCRATCHDIR/tmp"
+export TMPDIR="$SCRATCHDIR/tmp"
+```
+
+Načtení Mamby:
+
+```bash
+module add mambaforge
+```
+
+Vytvoření prostředí s Pythonem:
+
+```bash
+mamba create \
+  -p /storage/brno2/home/xmachu05/envs/deepfakebench \
+  python=3.9 pip -y
+```
+
+Aktivace prostředí:
+
+```bash
+mamba activate /storage/brno2/home/xmachu05/envs/deepfakebench
+```
+
+Instalace dlib a nástroje patchelf přes Mambu:
+
+```bash
+mamba install -c conda-forge dlib=19.24.2 patchelf -y
+```
+
+Instalace Python knihoven pomocí upraveného install.sh:
+
+```bash
+cd /auto/brno2/brno2/xmachu05/BIO/project
+
+bash external/DeepfakeBench/install.sh
+```
+
+Oprava PyTorch:
+
+```bash
+LIB="$CONDA_PREFIX/lib/python3.9/site-packages/torch/lib/libtorch_cpu.so"
+
+patchelf --clear-execstack "$LIB"
+```
+
+Stažení modelu pro dlib:
+
+```bash
+cd /auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench
+
+mkdir -p preprocessing/dlib_tools
+
+curl -fL \
+  https://github.com/SCLBD/DeepfakeBench/releases/download/v1.0.0/shape_predictor_81_face_landmarks.dat \
+  -o preprocessing/dlib_tools/shape_predictor_81_face_landmarks.dat
+```
+
+Stažení CLIP ViT-L/14:
+
+```bash
+hf download openai/clip-vit-large-patch14 \
+  config.json model.safetensors \
+  --revision 32bd64288804d66eefd0ccbe215aa642df71cc41 \
+  --local-dir training/pretrained/clip-vit-large-patch14
+```
+
+Stažení Effort vah: https://github.com/YZY-stack/Effort-AIGI-Detection
+
+Zkopírování na Metacentrum:
+
+```bash
+rsync -av --progress \
+  external/DeepfakeBench/training/weights/effort_clip_L14_trainOn_FaceForensic.pth \
+  xmachu05@skirit.metacentrum.cz:/auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench/training/weights/
+```
+
+```bash
+exit
+```
+
+---
+
+Interaktivní GPU job:
+
+```bash
+qsub -I \
+  -l select=1:ncpus=4:mem=16gb:ngpus=1:gpu_mem=16gb:scratch_local=20gb \
+  -l walltime=02:00:00
+```
+
+Aktivace prostředí:
+
+```bash
+module add mambaforge
+
+mamba activate /storage/brno2/home/xmachu05/envs/deepfakebench
+
+cd /auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench
+```
+
+Spuštění Effort:
+
+```bash
+python training/test.py \
+  --detector_path training/config/detector/effort.yaml \
+  --test_dataset DeepFakeFace \
+  --weights_path training/weights/effort_clip_L14_trainOn_FaceForensic.pth
+```
