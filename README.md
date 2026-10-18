@@ -55,6 +55,52 @@ Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úsp�
   </tr>
 </table>
 
+## Vytvoření degradační sady
+ - `degrade_datasets.py` - ze základních datasetů vytvoří nové datasety (HiDF_jpeg_85, HiDF_jpeg_70, ...)
+
+<table>
+  <tr>
+    <th>Operace</th>
+    <th>Parametr</th>
+    <th>Přípona</th>
+  </tr>
+  <tr>
+    <td rowspan="5"><strong>JPEG komprese</strong></td>
+    <td>kvalita 85%</td>
+    <td>_jpeg_85</td>
+  </tr>
+  <tr><td>kvalita 70%</td><td>_jpeg_70</td></tr>
+  <tr><td>kvalita 50%</td><td>_jpeg_50</td></tr>
+  <tr><td>kvalita 30%</td><td>_jpeg_30</td></tr>
+  <tr><td>kvalita 10%</td><td>_jpeg_10</td></tr>
+  <tr>
+    <td rowspan="5"><strong>Změna rozlišení</strong></td>
+    <td>zmenšení na 80%</td>
+    <td>_resize_80</td>
+  </tr>
+  <tr><td>zmenšení na 65%</td><td>_resize_65</td></tr>
+  <tr><td>zmenšení na 50%</td><td>_resize_50</td></tr>
+  <tr><td>zmenšení na 30%</td><td>_resize_30</td></tr>
+  <tr><td>zmenšení na 15%</td><td>_resize_15</td></tr>
+  <tr>
+    <td rowspan="4"><strong>Simulace opakovaného sdílení*</strong></td>
+    <td>1 cyklus</td>
+    <td>_sharing_1</td>
+  </tr>
+  <tr><td>2 cykly</td><td>_sharing_2</td></tr>
+  <tr><td>4 cykly</td><td>_sharing_4</td></tr>
+  <tr><td>8 cyklů</td><td>_sharing_8</td></tr>
+  <tr>
+    <td rowspan="3"><strong>Přidání gaussovského šumu</strong></td>
+    <td>šum se standardní odchylkou 5</td>
+    <td>_noise_5</td>
+  </tr>
+  <tr><td>šum se standardní odchylkou 15</td><td>_noise_15</td></tr>
+  <tr><td>šum se standardní odchylkou 40</td><td>_noise_40</td></tr>
+</table>
+
+*V každém cyklu proběhne zmenšení na 90% a JPEG komprese s 50% kvalitou.
+
 ## Metacentrum setup
 
 Zkopírování projektu:
