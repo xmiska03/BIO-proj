@@ -1,5 +1,7 @@
 """Dataset degradation script.
 
+Usage: python scripts/degrade_datasets.py
+
 Degrades the datasets using JPEG compression, resizing, adding noise
 and "repeated sharing" (multiple cycles of resizing and compression).
 
@@ -29,7 +31,7 @@ NOISE_STDDEVS = [5, 15, 40]
 @return: Path for the newly created file.
 """
 def compose_path(dataset, inner_path, name, suffix):
-    return f"../data/{dataset}{suffix}/{inner_path}/{name}{suffix}.jpg"
+    return f"data/{dataset}{suffix}/{inner_path}/{name}{suffix}.jpg"
 
 """Compresses an image using JPEG compression and saves it.
 
@@ -145,7 +147,7 @@ def operation_noise(img, name, inner_path, dataset):
 
 
 for dataset in DATASETS_TO_DEGRADE:
-    directory = Path(f"../data/{dataset}")
+    directory = Path(f"data/{dataset}")
 
     print(f"\nProcessing dataset {dataset} - processed pictures (total 300): ")
     i = 0
