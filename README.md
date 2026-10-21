@@ -101,7 +101,7 @@ Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úsp�
 
 *V každém cyklu proběhne zmenšení na 90% a JPEG komprese s 50% kvalitou.
 
-## Preprocessing
+## Předzpracování
 
 - stáhnout soubor [shape_predictor_81_face_landmarks.dat](https://github.com/SCLBD/DeepfakeBench/releases/download/v1.0.0/shape_predictor_81_face_landmarks.dat) do `external/DeepfakeBench/preprocessing/dlib_tools`
 - aplikovat patch na preprocessing script, aby nezpracovával `.mp4` vida, ale `.jpg` obrázky:
@@ -116,6 +116,12 @@ patch external/DeepfakeBench/preprocessing/preprocess.py < patches/preprocessing
 ```bash
 cd external/DeepfakeBench/preprocessing
 python preprocess.py
+```
+
+### Vytvoření JSONů pro předzpracované datasety
+
+```bash
+python scripts/prepare_deepfakebench.py --use-preprocessed
 ```
 
 ## Metacentrum setup
