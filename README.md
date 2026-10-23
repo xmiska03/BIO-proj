@@ -2,6 +2,15 @@
 
 Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úspěšnost detektorů deepfake obličejů, a navrhnout opatření, které jejich robustnost zlepší.
 
+## Detektory
+
+| Detektor | Publikace | Konference | Implementace |
+|---|---|---|---|
+| **Effort (CLIP ViT-L/14)** | [Orthogonal Subspace Decomposition for Generalizable AI-Generated Image Detection](https://arxiv.org/abs/2411.15633) | ICML 2025 | [DeepfakeBench](https://github.com/SCLBD/DeepfakeBench/tree/main) |
+| **UCF** | [UCF: Uncovering Common Features for Generalizable Deepfake Detection](https://ieeexplore.ieee.org/document/10377430) | ICCV 2023 |[DeepfakeBench](https://github.com/SCLBD/DeepfakeBench/tree/main) |
+| **GenD-PE-L** | [Deepfake Detection that Generalizes Across Benchmarks](https://arxiv.org/abs/2508.06248) | WACV 2026 | [GenD](https://github.com/yermandy/GenD/tree/main) |
+| **GenD-CLIP-L/14** | [Deepfake Detection that Generalizes Across Benchmarks](https://arxiv.org/abs/2508.06248) | WACV 2026 | [GenD](https://github.com/yermandy/GenD/tree/main) |
+
 ## Datové sady
 
 - DeepFakeFace
@@ -126,13 +135,13 @@ python scripts/prepare_deepfakebench.py --use-preprocessed
 
 ## Metacentrum setup
 
-Zkopírování projektu:
+Zkopírování projektu včetně submodulů `DeepFakeBench` a `GenD`:
 
 ```bash
 rsync -avR \
-  external/DeepfakeBench \
+  external \
   scripts \
-  data/DeepFakeFace \
+  data \
   xmachu05@skirit.metacentrum.cz:/auto/brno2/brno2/xmachu05/BIO/project/
 ```
 
@@ -151,23 +160,15 @@ mkdir -p "$SCRATCHDIR/tmp"
 export TMPDIR="$SCRATCHDIR/tmp"
 ```
 
-Načtení Mamby:
+Vytvoření prostředí DeepFakeBench:
 
 ```bash
 module add mambaforge
-```
 
-Vytvoření prostředí s Pythonem:
-
-```bash
 mamba create \
   -p /storage/brno2/home/xmachu05/envs/deepfakebench \
   python=3.9 pip -y
-```
 
-Aktivace prostředí:
-
-```bash
 mamba activate /storage/brno2/home/xmachu05/envs/deepfakebench
 ```
 
@@ -257,7 +258,9 @@ python training/test.py \
   --weights_path training/weights/effort_clip_L14_trainOn_FaceForensic.pth
 ```
 
-# UCF setup
+---
+
+UCF setup:
 
 ```bash
 cd /auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench
@@ -280,7 +283,7 @@ curl -fL --retry 3 \
   https://huggingface.co/ADPer/verity-weights/resolve/main/backbones/xception-b5690688.pth
 ```
 
-Oprava řádku 263: 'pred_dict = {'cls': out_sha, 'prob': prob_sha, 'feat': sha_feat}'
+Oprava řádku 263: `pred_dict = {'cls': out_sha, 'prob': prob_sha, 'feat': sha_feat}`
 
 Spuštění:
 
@@ -289,4 +292,51 @@ python training/test.py \
   --detector_path training/config/detector/ucf.yaml \
   --test_dataset DeepFakeFace HiDF \
   --weights_path training/weights/ucf_best.pth
+```
+
+---
+
+Prostředí GenD:
+
+```bash
+module add mambaforge
+
+mamba create \
+  -p /storage/brno2/home/xmachu05/envs/gend \
+  python=3.12 pip -y
+
+mamba activate /storage/brno2/home/xmachu05/envs/gend
+```
+
+Instalace závislostí:
+
+```bash
+mkdir -p "$SCRATCHDIR/tmp"
+export TMPDIR="$SCRATCHDIR/tmp"
+
+python -m pip install \
+  torch==2.8.0 \
+  torchvision==0.23.0 \
+  transformers==4.56.2 \
+  timm==1.0.20 \
+  scikit-learn==1.6.1 \
+  pillow==11.3.0
+```
+
+GPU job:
+
+```bash
+qsub -I \
+  -l select=1:ncpus=4:mem=16gb:ngpus=1:gpu_mem=16gb:scratch_local=20gb \
+  -l walltime=02:00:00
+```
+
+Spuštění:
+
+```bash
+cd /auto/brno2/brno2/xmachu05/BIO/project
+
+python scripts/test_gend.py --test_dataset DeepFakeFace HiDF --model PE
+
+python scripts/test_gend.py --test_dataset DeepFakeFace HiDF --model CLIP
 ```

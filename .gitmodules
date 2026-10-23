@@ -1,3 +1,6 @@
 [submodule "external/DeepfakeBench"]
 	path = external/DeepfakeBench
 	url = https://github.com/davidx4/DeepfakeBench.git
+[submodule "external/GenD"]
+	path = external/GenD
+	url = https://github.com/davidx4/GenD.git
