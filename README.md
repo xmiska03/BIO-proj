@@ -256,3 +256,37 @@ python training/test.py \
   --test_dataset DeepFakeFace \
   --weights_path training/weights/effort_clip_L14_trainOn_FaceForensic.pth
 ```
+
+# UCF setup
+
+```bash
+cd /auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench
+mkdir -p training/weights training/pretrained
+```
+
+Váhy UCF:
+
+```bash
+curl -fL --retry 3 \
+  -o training/weights/ucf_best.pth \
+  https://github.com/SCLBD/DeepfakeBench/releases/download/v1.0.1/ucf_best.pth
+```
+
+ImageNet backbone:
+
+```bash
+curl -fL --retry 3 \
+  -o training/pretrained/xception-b5690688.pth \
+  https://huggingface.co/ADPer/verity-weights/resolve/main/backbones/xception-b5690688.pth
+```
+
+Oprava řádku 263: 'pred_dict = {'cls': out_sha, 'prob': prob_sha, 'feat': sha_feat}'
+
+Spuštění:
+
+```bash
+python training/test.py \
+  --detector_path training/config/detector/ucf.yaml \
+  --test_dataset DeepFakeFace HiDF \
+  --weights_path training/weights/ucf_best.pth
+```
