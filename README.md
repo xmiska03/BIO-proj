@@ -113,12 +113,8 @@ Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úsp�
 ## Předzpracování
 
 - stáhnout soubor [shape_predictor_81_face_landmarks.dat](https://github.com/SCLBD/DeepfakeBench/releases/download/v1.0.0/shape_predictor_81_face_landmarks.dat) do `external/DeepfakeBench/preprocessing/dlib_tools`
-- aplikovat patch na preprocessing script, aby nezpracovával `.mp4` vida, ale `.jpg` obrázky:
 
-```bash
-patch external/DeepfakeBench/preprocessing/preprocess.py < patches/preprocessing_changes.patch
-```
-- v souboru `external/DeepfakeBench/preprocessing/config.yaml` nastavit na 4. řádku  `default: 'DeepFakeFace'` (nebo `default: 'HiDF'`) a na 7. řádku `default: '../../../data'`
+- v souboru `external/DeepfakeBench/preprocessing/config.yaml` nastavit na 4. řádku  `default: 'DeepFakeFace'` (nebo `default: 'HiDF'`)
 
 - předzpracování aktuálně nastaveného datasetu:
 
