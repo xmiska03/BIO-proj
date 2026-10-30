@@ -31,18 +31,19 @@ NOISE_STDDEVS = [5, 15, 40]
 @return: Path for the newly created file.
 """
 def compose_path(dataset, inner_path, name, suffix):
-    return f"data/{dataset}{suffix}/{inner_path}/{name}{suffix}.jpg"
+    return f"data/{dataset}{suffix}/{inner_path}/{name}{suffix}.png"
 
-"""Compresses an image using JPEG compression and saves it.
 
-@param img: Image to be compressed and saved.
+"""Saves image in the PNG format.
+
+@param img: Image to be saved.
 @param path_str: Destination path.
-@param quality: JPEG quality used for compression. Defaults to 100.
 """
-def save_jpeg(img, path_str, quality=100):
+def save_png(img, path_str):
     path = Path(path_str)
     path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(path, format="JPEG", quality=quality)
+    img.save(path, format="PNG")
+
 
 """Performs JPEG compression (without saving the image as a file).
 
@@ -72,7 +73,8 @@ def operation_compress(img, name, inner_path, dataset):
     for jpeg_quality in JPEG_QUALITIES:
         suffix = f"_jpeg_{jpeg_quality}"
         path = compose_path(dataset, inner_path, name, suffix)
-        save_jpeg(img, path, jpeg_quality)
+        compressed_img = jpeg_compress(img, quality=jpeg_quality)
+        save_png(compressed_img, path)
 
 
 """Resizes the given image according to all `RESIZE_PERCENTAGES` 
@@ -85,7 +87,7 @@ and saves the created images.
 """
 def operation_resize(img, name, inner_path, dataset):
     for resize_percentage in RESIZE_PERCENTAGES:
-        new_img = img.resize(
+        resized_img = img.resize(
             (
                 int(img.width * resize_percentage / 100),
                 int(img.height * resize_percentage / 100)
@@ -94,7 +96,7 @@ def operation_resize(img, name, inner_path, dataset):
         )
         suffix = f"_resize_{resize_percentage}"
         path = compose_path(dataset, inner_path, name, suffix)
-        save_jpeg(new_img, path)
+        save_png(resized_img, path)
 
 
 """Repeatedly resizes and compresses the image. The counts of repetitions 
@@ -115,14 +117,10 @@ def operation_repeated_sharing(img, name, inner_path, dataset):
                 (int(new_img.width * 0.9), int(new_img.height * 0.9)), 
                 Image.Resampling.LANCZOS
             )
-            if i == repetitions - 1:
-                # last repetion, save
-                suffix = f"_sharing_{repetitions}"
-                path = compose_path(dataset, inner_path, name, suffix)
-                save_jpeg(new_img, path, quality=50)
-            else:
-                # not the last repetition, compress and continue
-                new_img = jpeg_compress(new_img, quality=50)
+            new_img = jpeg_compress(new_img, quality=50)
+        suffix = f"_sharing_{repetitions}"
+        path = compose_path(dataset, inner_path, name, suffix)
+        save_png(new_img, path)
 
 
 """Adds Gaussian noise to the given image according to all standard deviations 
@@ -143,7 +141,7 @@ def operation_noise(img, name, inner_path, dataset):
 
         suffix = f"_noise_{stddev}"
         path = compose_path(dataset, inner_path, name, suffix)
-        save_jpeg(new_img, path)
+        save_png(new_img, path)
 
 
 for dataset in DATASETS_TO_DEGRADE:
@@ -156,7 +154,7 @@ for dataset in DATASETS_TO_DEGRADE:
     for path in directory.rglob("*.jpg"):
         if path.is_file():
             name = str(path.name)[:-4]
-            inner_path = str(path.parent)[len(dataset)+9:]
+            inner_path = str(path.parent)[len(dataset)+6:]
 
             # load image and perform all operations on it
             img = Image.open(path).convert("RGB")
