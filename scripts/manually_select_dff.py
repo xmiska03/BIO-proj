@@ -7,7 +7,7 @@ import random
 
 SOURCE = Path("data_raw/DeepFakeFace_raw")
 TARGET = Path("data/DeepFakeFace")
-SEED = 39
+SEED = 40
 
 GROUPS = [
     ("wiki", "real", 150),

@@ -131,72 +131,63 @@ python scripts/prepare_deepfakebench.py --use-preprocessed
 
 ## Metacentrum setup
 
-Zkopírování projektu včetně submodulů `DeepFakeBench` a `GenD`:
+### Instalace prostředí (`deepfakebench` a `gend`)
 
-```bash
-rsync -avR \
-  external \
-  scripts \
-  data \
-  xmachu05@skirit.metacentrum.cz:/auto/brno2/brno2/xmachu05/BIO/project/
-```
+Zkopírovat projekt na Metacentrum
 
-Interaktivní CPU job:
+Interaktivní CPU job pro instalaci:
 
 ```bash
 qsub -I \
   -l select=1:ncpus=4:mem=16gb:scratch_local=20gb \
   -l walltime=03:00:00
-```
 
-Nastavení dočasné složky:
-
-```bash
 mkdir -p "$SCRATCHDIR/tmp"
 export TMPDIR="$SCRATCHDIR/tmp"
 ```
 
-Vytvoření prostředí DeepFakeBench:
+#### DeepFakeBench prostředí (`deepfakebench`)
 
 ```bash
 module add mambaforge
+mamba create -p path/to/deepfakebench python=3.9 pip -y
+mamba activate path/to/deepfakebench
 
-mamba create \
-  -p /storage/brno2/home/xmachu05/envs/deepfakebench \
-  python=3.9 pip -y
-
-mamba activate /storage/brno2/home/xmachu05/envs/deepfakebench
-```
-
-Instalace dlib a nástroje patchelf přes Mambu:
-
-```bash
 mamba install -c conda-forge dlib=19.24.2 patchelf -y
-```
 
-Instalace Python knihoven pomocí upraveného install.sh:
-
-```bash
-cd /auto/brno2/brno2/xmachu05/BIO/project
-
+cd path/to/project
 bash external/DeepfakeBench/install.sh
+
+LIB="$CONDA_PREFIX/lib/python3.9/site-packages/torch/lib/libtorch_cpu.so"
+patchelf --clear-execstack "$LIB"
 ```
 
-Oprava PyTorch:
+#### Gend prostředí (`gend`)
 
 ```bash
-LIB="$CONDA_PREFIX/lib/python3.9/site-packages/torch/lib/libtorch_cpu.so"
+module add mambaforge
+mamba create -p path/to/gend python=3.12 pip -y
+mamba activate path/to/gend
 
-patchelf --clear-execstack "$LIB"
+python -m pip install \
+  torch==2.8.0 \
+  torchvision==0.23.0 \
+  transformers==4.56.2 \
+  timm==1.0.20 \
+  scikit-learn==1.6.1 \
+  pillow==11.3.0
+```
+
+### Effort – prerekvizity
+
+```bash
+cd path/to/project/external/DeepfakeBench
+mkdir -p preprocessing/dlib_tools
 ```
 
 Stažení modelu pro dlib:
 
 ```bash
-cd /auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench
-
-mkdir -p preprocessing/dlib_tools
-
 curl -fL \
   https://github.com/SCLBD/DeepfakeBench/releases/download/v1.0.0/shape_predictor_81_face_landmarks.dat \
   -o preprocessing/dlib_tools/shape_predictor_81_face_landmarks.dat
@@ -211,59 +202,16 @@ hf download openai/clip-vit-large-patch14 \
   --local-dir training/pretrained/clip-vit-large-patch14
 ```
 
-Stažení Effort vah: https://github.com/YZY-stack/Effort-AIGI-Detection
+Stáhnout Effort váhy (https://github.com/YZY-stack/Effort-AIGI-Detection) do `path/to/project/external/DeepfakeBench/training/weights/`
 
-Zkopírování na Metacentrum:
-
-```bash
-rsync -av --progress \
-  external/DeepfakeBench/training/weights/effort_clip_L14_trainOn_FaceForensic.pth \
-  xmachu05@skirit.metacentrum.cz:/auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench/training/weights/
-```
+### UCF – prerekvizity
 
 ```bash
-exit
-```
-
----
-
-Interaktivní GPU job:
-
-```bash
-qsub -I \
-  -l select=1:ncpus=4:mem=16gb:ngpus=1:gpu_mem=16gb:scratch_local=20gb \
-  -l walltime=02:00:00
-```
-
-Aktivace prostředí:
-
-```bash
-module add mambaforge
-
-mamba activate /storage/brno2/home/xmachu05/envs/deepfakebench
-
-cd /auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench
-```
-
-Spuštění Effort:
-
-```bash
-python training/test.py \
-  --detector_path training/config/detector/effort.yaml \
-  --test_dataset DeepFakeFace \
-  --weights_path training/weights/effort_clip_L14_trainOn_FaceForensic.pth
-```
-
----
-
-UCF setup:
-
-```bash
-cd /auto/brno2/brno2/xmachu05/BIO/project/external/DeepfakeBench
+cd path/to/project/external/DeepfakeBench
 mkdir -p training/weights training/pretrained
 ```
 
-Váhy UCF:
+Stažení vah UCF:
 
 ```bash
 curl -fL --retry 3 \
@@ -271,7 +219,7 @@ curl -fL --retry 3 \
   https://github.com/SCLBD/DeepfakeBench/releases/download/v1.0.1/ucf_best.pth
 ```
 
-ImageNet backbone:
+Stažení ImageNet backbone:
 
 ```bash
 curl -fL --retry 3 \
@@ -279,60 +227,20 @@ curl -fL --retry 3 \
   https://huggingface.co/ADPer/verity-weights/resolve/main/backbones/xception-b5690688.pth
 ```
 
-Oprava řádku 263: `pred_dict = {'cls': out_sha, 'prob': prob_sha, 'feat': sha_feat}`
+## Spuštění všech experimentů
 
-Spuštění:
+1. `cd path/to/project`
 
-```bash
-python training/test.py \
-  --detector_path training/config/detector/ucf.yaml \
-  --test_dataset DeepFakeFace HiDF \
-  --weights_path training/weights/ucf_best.pth
-```
+2. `mamba activate path/to/deepfakebench`
 
----
+3. `python scripts/degrade_datasets.py`
 
-Prostředí GenD:
+4. `python scripts/preprocess_data.py`
 
-```bash
-module add mambaforge
+5. `python scripts/prepare_json.py --use-preprocessed`
 
-mamba create \
-  -p /storage/brno2/home/xmachu05/envs/gend \
-  python=3.12 pip -y
+6. `qsub -V scripts/test_dfb.sh`
 
-mamba activate /storage/brno2/home/xmachu05/envs/gend
-```
+7. `mamba activate path/to/gend`
 
-Instalace závislostí:
-
-```bash
-mkdir -p "$SCRATCHDIR/tmp"
-export TMPDIR="$SCRATCHDIR/tmp"
-
-python -m pip install \
-  torch==2.8.0 \
-  torchvision==0.23.0 \
-  transformers==4.56.2 \
-  timm==1.0.20 \
-  scikit-learn==1.6.1 \
-  pillow==11.3.0
-```
-
-GPU job:
-
-```bash
-qsub -I \
-  -l select=1:ncpus=4:mem=16gb:ngpus=1:gpu_mem=16gb:scratch_local=20gb \
-  -l walltime=02:00:00
-```
-
-Spuštění:
-
-```bash
-cd /auto/brno2/brno2/xmachu05/BIO/project
-
-python scripts/test_gend.py --test_dataset DeepFakeFace HiDF --model PE
-
-python scripts/test_gend.py --test_dataset DeepFakeFace HiDF --model CLIP
-```
+8. `qsub -V scripts/test_gend.sh`
