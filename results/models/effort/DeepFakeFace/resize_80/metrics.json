@@ -1,0 +1,25 @@
+{
+  "detector": "effort",
+  "dataset": "DeepFakeFace",
+  "degradation": "resize_80",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 297,
+  "preprocessing_failed": 3,
+  "detection_rate": 0.99,
+  "accuracy": 0.8720538720538721,
+  "auc": 0.9294331065759638,
+  "ap": 0.9422162765316553,
+  "f1_fake": 0.8652482269503546,
+  "f1_macro": 0.8717266775777415,
+  "precision_fake": 0.9037037037037037,
+  "recall_fake": 0.8299319727891157,
+  "specificity": 0.9133333333333333,
+  "eer": 0.12244897959183676,
+  "confusion_matrix": {
+    "tp": 122,
+    "tn": 137,
+    "fp": 13,
+    "fn": 25
+  }
+}

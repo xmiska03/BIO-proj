@@ -1,0 +1,25 @@
+{
+  "detector": "gend_pe",
+  "dataset": "HiDF",
+  "degradation": "sharing_1",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 300,
+  "preprocessing_failed": 0,
+  "detection_rate": 1.0,
+  "accuracy": 0.9033333333333333,
+  "auc": 0.9512444444444446,
+  "ap": 0.963250079159453,
+  "f1_fake": 0.903010033444816,
+  "f1_macro": 0.903332259247325,
+  "precision_fake": 0.9060402684563759,
+  "recall_fake": 0.9,
+  "specificity": 0.9066666666666666,
+  "eer": 0.09999999999999998,
+  "confusion_matrix": {
+    "tp": 135,
+    "tn": 136,
+    "fp": 14,
+    "fn": 15
+  }
+}

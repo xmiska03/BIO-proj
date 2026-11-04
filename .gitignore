@@ -3,7 +3,6 @@ data_raw/
 data_json/
 __pycache__/
 .DS_Store
-results/
 data/**/frames/
 data/**/landmarks/
 data/**/masks/

@@ -1,0 +1,25 @@
+{
+  "detector": "gend_clip",
+  "dataset": "HiDF",
+  "degradation": "sharing_4",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 299,
+  "preprocessing_failed": 1,
+  "detection_rate": 0.9966666666666667,
+  "accuracy": 0.8561872909698997,
+  "auc": 0.9354362416107382,
+  "ap": 0.9405017664334475,
+  "f1_fake": 0.8626198083067093,
+  "f1_macro": 0.8558713076621265,
+  "precision_fake": 0.8282208588957055,
+  "recall_fake": 0.9,
+  "specificity": 0.8120805369127517,
+  "eer": 0.15436241610738255,
+  "confusion_matrix": {
+    "tp": 135,
+    "tn": 121,
+    "fp": 28,
+    "fn": 15
+  }
+}
