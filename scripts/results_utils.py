@@ -11,10 +11,14 @@ from sklearn.metrics import (
 )
 
 PROJECT = Path(__file__).resolve().parents[1]
-JSON_DIR = PROJECT / "data_json"
-RESULTS_DIR = PROJECT / "results/models"
 BASE_DATASETS = ("DeepFakeFace", "HiDF")
 THRESHOLD = 0.5
+JSON_DIR = PROJECT / "data_json"
+RESULTS_DIR = PROJECT / "results"
+
+
+def get_mode(use_preprocessed):
+    return "preprocessed" if use_preprocessed else "unpreprocessed"
 
 
 def dataset_info(name):
@@ -35,12 +39,14 @@ def parse_label(value):
     raise ValueError(f"Unknown label: {value}")
 
 
-def load_sample_info(dataset_name):
+def load_sample_info(dataset_name, use_preprocessed):
     """Map frame paths from data_json to stable sample IDs and true labels."""
     _, variant = dataset_info(dataset_name)
-    with (JSON_DIR / f"{dataset_name}.json").open(encoding="utf-8") as f:
-        data = json.load(f)[dataset_name]
+    json_path = JSON_DIR / get_mode(use_preprocessed) / f"{dataset_name}.json"
 
+    with json_path.open(encoding="utf-8") as f:
+        data = json.load(f)[dataset_name]
+    
     info = {}
     sample_ids = set()
     for group in data.values():
@@ -77,10 +83,10 @@ def count_input_images(dataset_name):
     )
 
 
-def save_results(detector, dataset_name, paths, labels, scores):
+def save_results(detector, dataset_name, paths, labels, scores, *, use_preprocessed):
     """Save one CSV row per image and calculate dataset-level metrics."""
     base, variant = dataset_info(dataset_name)
-    info = load_sample_info(dataset_name)
+    info = load_sample_info(dataset_name, use_preprocessed)
     paths = [str(Path(path)) for path in paths]
     labels = np.asarray(labels).reshape(-1)
     scores = np.asarray(scores, dtype=float).reshape(-1)
@@ -149,7 +155,7 @@ def save_results(detector, dataset_name, paths, labels, scores):
         "confusion_matrix": {"tp": tp, "tn": tn, "fp": fp, "fn": fn},
     }
 
-    output_dir = RESULTS_DIR / detector / base / variant
+    output_dir = RESULTS_DIR / get_mode(use_preprocessed) / detector / base / variant
     output_dir.mkdir(parents=True, exist_ok=True)
     with (output_dir / "predictions.csv").open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["sample_id", "label", "score_fake", "predicted_label", "path"])

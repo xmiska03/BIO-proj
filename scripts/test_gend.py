@@ -1,14 +1,16 @@
 """
-Evaluate GenD detectors on one or more datasets.
+Evaluate GenD detectors or predict a single image
 
 Environment: gend
 
 Usage:
     python scripts/test_gend.py --model PE --test_dataset DeepFakeFace HiDF
-    python scripts/test_gend.py --model CLIP --test_dataset DeepFakeFace_jpeg_85
+    python scripts/test_gend.py --model CLIP --test_dataset DeepFakeFace_jpeg_85 --use-preprocessed
+    python scripts/test_gend.py --model PE --image path/to/image.jpg
 
-Loads the selected GenD model and evaluates preprocessed images.
-Saves predictions and metrics to results/models/gend_<model>/.
+Uses unpreprocessed images by default, or aligned faces with --use-preprocessed
+Saves predictions and metrics to results/<mode>/<detector>/<dataset>/<degradation>/
+Single-image prediction outputs a score without saving results
 """
 
 import argparse
@@ -39,8 +41,11 @@ def resolve_path(raw_path):
     return path
 
 
-def load_dataset(name):
-    with (JSON_DIR / f"{name}.json").open(encoding="utf-8") as file:
+def load_dataset(name, use_preprocessed):
+    mode = "preprocessed" if use_preprocessed else "unpreprocessed"
+    json_path = JSON_DIR / mode / f"{name}.json"
+
+    with json_path.open(encoding="utf-8") as file:
         data = json.load(file)[name]
 
     samples = []
@@ -79,13 +84,21 @@ def load_dataset(name):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=["PE", "CLIP"], required=True)
-    parser.add_argument("--test_dataset", nargs="+", required=True)
+    parser.add_argument("--test_dataset", nargs="+")
+    parser.add_argument("--image", help="Predict one image without dataset metrics")
     parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--use-preprocessed", action="store_true")
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("--batch-size must be >= 1")
 
-    samples = [sample for name in args.test_dataset for sample in load_dataset(name)]
+    if bool(args.image) == bool(args.test_dataset):
+        parser.error("Specify either --image or --test_dataset")
+
+    samples = [] if args.image else [
+        sample for name in args.test_dataset
+        for sample in load_dataset(name, args.use_preprocessed)
+    ]
     sys.path.insert(0, str(PROJECT / "external/GenD"))
 
     import torch
@@ -107,6 +120,17 @@ def main():
     print("Unexpected keys:", info["unexpected_keys"])
     print("Meta parameters:", [name for name, p in model.named_parameters() if p.is_meta])
     model = model.to(device).eval()
+
+    if args.image:
+        with Image.open(args.image) as image:
+            tensor = model.feature_extractor.preprocess(image.convert("RGB"))
+
+        with torch.inference_mode():
+            logits = model(tensor.unsqueeze(0).to(device))
+            score = torch.softmax(logits.float(), dim=-1)[0, 1].item()
+
+        print(f"PREDICTION_SCORE={score:.8f}")
+        return
 
     with torch.inference_mode():
         for start in range(0, len(samples), args.batch_size):
@@ -130,6 +154,7 @@ def main():
             paths=[s["path"] for s in subset],
             labels=[s["label"] for s in subset],
             scores=[s["score_fake"] for s in subset],
+            use_preprocessed=args.use_preprocessed,
         )
 
 

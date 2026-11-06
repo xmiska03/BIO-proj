@@ -1,16 +1,20 @@
 """
-Run DeepfakeBench evaluation for a selected detector.
+Evaluate DeepfakeBench detectors or predict a single image
 
 Environment: deepfakebench
 
 Usage:
     python scripts/test_dfb.py --detector_path training/config/detector/ucf.yaml \
-        --test_dataset DeepFakeFace HiDF \
-        --weights_path training/weights/ucf_best.pth
+        --weights_path training/weights/ucf_best.pth \
+        --test_dataset DeepFakeFace HiDF
+    python scripts/test_dfb.py --detector_path training/config/detector/ucf.yaml \
+        --weights_path training/weights/ucf_best.pth \
+        --test_dataset DeepFakeFace --use-preprocessed
 
-Runs "external/DeepfakeBench/training/test.py", modified to export
-predictions and metrics using scripts/results_utils.py.
-Saves results to results/models/<detector>/<dataset>/<degradation>/.
+Runs the modified DeepfakeBench evaluation script
+Uses unpreprocessed images by default, or aligned faces with --use-preprocessed
+Saves predictions and metrics to results/<mode>/<detector>/<dataset>/<degradation>/
+Also supports --image for single-image prediction without saving results
 """
 
 import subprocess

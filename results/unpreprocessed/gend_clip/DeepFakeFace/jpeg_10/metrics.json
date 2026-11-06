@@ -1,0 +1,25 @@
+{
+  "detector": "gend_clip",
+  "dataset": "DeepFakeFace",
+  "degradation": "jpeg_10",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 300,
+  "preprocessing_failed": 0,
+  "detection_rate": 1.0,
+  "accuracy": 0.61,
+  "auc": 0.6690666666666666,
+  "ap": 0.7117674973657453,
+  "f1_fake": 0.4120603015075377,
+  "f1_macro": 0.5601448639707265,
+  "precision_fake": 0.8367346938775511,
+  "recall_fake": 0.2733333333333333,
+  "specificity": 0.9466666666666667,
+  "eer": 0.38,
+  "confusion_matrix": {
+    "tp": 41,
+    "tn": 142,
+    "fp": 8,
+    "fn": 109
+  }
+}

@@ -1,13 +1,13 @@
 """
-Generate JSON files for all supported datasets in data/.
-
-Environment: Any Python environment.
+Generate dataset JSON files for original and degraded images
 
 Usage:
-    python scripts/prepare_json.py [--use-preprocessed]
+    python scripts/prepare_json.py
+    python scripts/prepare_json.py --use-preprocessed
 
-Creates data_json/<dataset>.json for original and degraded datasets.
-With --use-preprocessed, uses aligned face images from frames/.
+Creates JSON files in data_json/unpreprocessed/ by default
+With --use-preprocessed, uses aligned face images from frames/
+and saves JSON files to data_json/preprocessed/
 """
 
 import argparse
@@ -33,6 +33,9 @@ DATASETS = {
 parser = argparse.ArgumentParser()
 parser.add_argument("--use-preprocessed", action="store_true")
 args = parser.parse_args()
+
+mode = "preprocessed" if args.use_preprocessed else "unpreprocessed"
+TARGET = TARGET / mode
 
 for dataset_dir in sorted(SOURCE.iterdir()):
     if not dataset_dir.is_dir():

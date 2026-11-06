@@ -6,12 +6,27 @@ export PATH="$CONDA_PREFIX/bin:$PATH"
 
 set -e
 
+if [[ "${USE_PREPROCESSED:-0}" == "1" ]]; then
+    set -- --use-preprocessed
+fi
+
+mode="unpreprocessed"
+mode_args=()
+
+if [[ $# -eq 1 && "$1" == "--use-preprocessed" ]]; then
+    mode="preprocessed"
+    mode_args=(--use-preprocessed)
+elif [[ $# -ne 0 ]]; then
+    echo "Usage: $0 [--use-preprocessed]" >&2
+    exit 1
+fi
+
 cd "${PBS_O_WORKDIR:-$(dirname "$0")/..}"
 
 for model in PE CLIP; do
     detector="gend_${model,,}"
 
-    for json in data_json/*.json; do
+    for json in data_json/"$mode"/*.json; do
         [[ -f "$json" ]] || continue
         dataset=$(basename "$json" .json)
 
@@ -27,7 +42,7 @@ for model in PE CLIP; do
             *) continue ;;
         esac
 
-        output="results/models/$detector/$base/$variant"
+        output="results/$mode/$detector/$base/$variant"
         if [[ -s "$output/predictions.csv" && -s "$output/metrics.json" ]]; then
             echo "Skipping $detector / $dataset"
             continue
@@ -37,6 +52,7 @@ for model in PE CLIP; do
 
         python scripts/test_gend.py \
             --model "$model" \
-            --test_dataset "$dataset"
+            --test_dataset "$dataset" \
+            "${mode_args[@]}"
     done
 done

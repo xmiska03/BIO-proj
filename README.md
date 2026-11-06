@@ -126,10 +126,10 @@ python preprocess.py
 ### Vytvoření JSONů pro předzpracované datasety
 
 ```bash
-python scripts/prepare_deepfakebench.py --use-preprocessed
+python scripts/prepare_json.py --use-preprocessed
 ```
 
-## Metacentrum setup
+## Spuštění projektu na MetaCentru
 
 ### Instalace prostředí (`deepfakebench` a `gend`)
 
@@ -202,7 +202,7 @@ hf download openai/clip-vit-large-patch14 \
   --local-dir training/pretrained/clip-vit-large-patch14
 ```
 
-Stáhnout Effort váhy (https://github.com/YZY-stack/Effort-AIGI-Detection) do `path/to/project/external/DeepfakeBench/training/weights/`
+Stažení Effort vah (https://drive.google.com/file/d/1m4fyJecABU-Yk3bJ4b1WhUwQa0xCkMLI/view?usp=drive_link) do `path/to/project/external/DeepfakeBench/training/weights/`
 
 ### UCF – prerekvizity
 
@@ -227,7 +227,7 @@ curl -fL --retry 3 \
   https://huggingface.co/ADPer/verity-weights/resolve/main/backbones/xception-b5690688.pth
 ```
 
-## Spuštění všech experimentů
+## Spuštění všech experimentů s předzpracováním
 
 1. `cd path/to/project`
 
@@ -239,8 +239,16 @@ curl -fL --retry 3 \
 
 5. `python scripts/prepare_json.py --use-preprocessed`
 
-6. `qsub -V scripts/test_dfb.sh`
+6. `qsub -V -v USE_PREPROCESSED=1 scripts/test_dfb.sh`
 
 7. `mamba activate path/to/gend`
 
-8. `qsub -V scripts/test_gend.sh`
+8. `qsub -V -v USE_PREPROCESSED=1 scripts/test_gend.sh`
+
+## Predikce modelů pro daný obrázek
+
+1. `cd path/to/project`
+
+2. `mamba activate path/to/deepfakebench`
+
+3. `bash scripts/predict.sh --image path/to/image.jpg [--use-preprocessed]`
