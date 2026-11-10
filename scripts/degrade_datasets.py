@@ -144,26 +144,30 @@ def operation_noise(img, name, inner_path, dataset):
         save_png(new_img, path)
 
 
-for dataset in DATASETS_TO_DEGRADE:
-    directory = Path(f"data/{dataset}")
+def main():
+    for dataset in DATASETS_TO_DEGRADE:
+        directory = Path(f"data/{dataset}")
 
-    print(f"\nProcessing dataset {dataset} - processed pictures (total 300): ")
-    i = 0
-    
-    # process all pictures in the dataset
-    for path in directory.rglob("*.jpg"):
-        if path.is_file():
-            name = str(path.name)[:-4]
-            inner_path = str(path.parent)[len(dataset)+6:]
+        print(f"\nProcessing dataset {dataset} - processed pictures (total 300): ")
+        i = 0
+        
+        # process all pictures in the dataset
+        for path in directory.rglob("*.jpg"):
+            if path.is_file():
+                name = str(path.name)[:-4]
+                inner_path = str(path.parent)[len(dataset)+6:]
 
-            # load image and perform all operations on it
-            img = Image.open(path).convert("RGB")
-            operation_compress(img, name, inner_path, dataset)
-            operation_resize(img, name, inner_path, dataset)
-            operation_repeated_sharing(img, name, inner_path, dataset)
-            operation_noise(img, name, inner_path, dataset)
+                # load image and perform all operations on it
+                img = Image.open(path).convert("RGB")
+                operation_compress(img, name, inner_path, dataset)
+                operation_resize(img, name, inner_path, dataset)
+                operation_repeated_sharing(img, name, inner_path, dataset)
+                operation_noise(img, name, inner_path, dataset)
 
-            # print progress
-            i += 1
-            print(i, end=" ", flush=True)
+                # print progress
+                i += 1
+                print(i, end=" ", flush=True)
 
+
+if __name__ == "__main__":
+    main()
