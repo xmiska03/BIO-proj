@@ -1,3 +1,17 @@
+"""This script generates figures for the documentation.
+
+Usage: python scripts/visualize_results.py
+
+Divedes the results into eight categories by dataset and type of degradation.
+The following figures are created in each category:
+    - AUC for every detector
+    - FPR and FNR for every detector
+    - preprocessing success
+
+@file visualize_results.py
+@author Zuzana Miškaňová (xmiska03)
+"""
+
 import json
 import pandas as pd
 from pathlib import Path
@@ -10,6 +24,8 @@ FIGURES_DIRECTORY = "figures"
 DATASETS = ["DeepFakeFace", "HiDF"]
 DEGRADATIONS = ["jpeg", "resize", "sharing", "noise"]
 COLORS = ["#5D75C4", "#CA7243", "#4BAA43", "#8D5DA3"]
+DOUBLE_COLORS = ["#ABBBF5", "#435DB1", "#EAB699", "#D06A34", 
+                 "#A5D8A0", "#2CA721", "#DAA9F0", "#7A3F96"]
 
 DEGRADATION_NAMES_DICT = {
     "jpeg": "JPEG komprese", 
@@ -47,6 +63,12 @@ def load_data(dir):
 
 
 def plot_auc(df, dataset, degradation):
+    """
+    @brief Plots AUC for each detector and saves the figure.
+    @param df DataFrame containing the data.
+    @param dataset Name of the dataset to select. 
+    @param degradation Type of degradation to select.
+    """
     degradation_name = DEGRADATION_NAMES_DICT[degradation]
     degradation_labels = ["clean"] + DEGRADATION_LABELS_DICT[degradation]
     df_to_plot = df[
@@ -62,17 +84,23 @@ def plot_auc(df, dataset, degradation):
 
     pivot.plot(
         kind="bar",
-        figsize=(6, 4),
+        figsize=(7, 4),
         width=0.6,
         rot=0,
-        color=COLORS
+        color=COLORS,
+        zorder=2
     )
 
+    plt.axhline(y=0.5, color="#CA4343", linestyle='--', zorder=1)
     plt.xlabel(degradation_name)
     plt.ylabel("AUC")
     plt.ylim(0, 1)
     plt.title(f"{dataset}, {degradation_name} - AUC")
-    plt.legend(title="detektor", loc="lower left")
+    plt.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.15),
+        ncol=4
+    )
     plt.grid(axis="y", alpha=0.3)
     plt.tight_layout()
 
@@ -81,15 +109,102 @@ def plot_auc(df, dataset, degradation):
     plt.savefig(path, bbox_inches="tight")
 
 
+def plot_fpr_fnr(df, dataset, degradation):
+    """
+    @brief Plots FPR and FNR for each detector and saves the figure.
+    @param df DataFrame containing the data.
+    @param dataset Name of the dataset to select. 
+    @param degradation Type of degradation to select.
+    """
+    degradation_name = DEGRADATION_NAMES_DICT[degradation]
+    degradation_labels = ["clean"] + DEGRADATION_LABELS_DICT[degradation]
+    df_to_plot = df[
+        df["degradation"].isin(degradation_labels) 
+        & (df["dataset"] == dataset)
+    ]
+
+    pivot = df_to_plot.pivot(
+        index="degradation",
+        columns="detector",
+        values=["FPR", "FNR"]
+    ).reindex(degradation_labels)
+
+    pivot = pivot.swaplevel(0, 1, axis=1).sort_index(axis=1, level=0)
+
+    pivot.plot(
+        kind="bar",
+        figsize=(7, 4),
+        width=0.6,
+        rot=0,
+        color=DOUBLE_COLORS,
+        zorder=2
+    )
+
+    plt.axhline(y=0.5, color="#CA4343", linestyle='--', zorder=1)
+    plt.xlabel(degradation_name)
+    plt.ylabel("FPR a FNR")
+    plt.ylim(0, 1)
+    plt.title(f"{dataset}, {degradation_name} - FPR a FNR")
+    plt.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.15),
+        ncol=4
+    )
+    plt.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+
+    path = Path(f"{FIGURES_DIRECTORY}/FPR_FNR_{dataset}_{degradation}.pdf")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(path, bbox_inches="tight")
+
+
+def plot_preprocessing(df, dataset, degradation):
+    """
+    @brief Plots preprocessing success as a pie chart and saves the figure.
+    @param df DataFrame containing the data.
+    @param dataset Name of the dataset to select. 
+    @param degradation Type of degradation to select.
+    """
+    degradation_name = DEGRADATION_NAMES_DICT[degradation]
+    degradation_labels = ["clean"] + DEGRADATION_LABELS_DICT[degradation]
+    df_to_plot = df[
+        df["degradation"].isin(degradation_labels) 
+        & (df["dataset"] == dataset)
+        & (df["detector"] == "effort") # choose any detector, preproc. is the same
+    ]
+
+    fig, axes = plt.subplots(1, len(degradation_labels), figsize=(7, 3))
+
+    for ax, degr_label in zip(axes, degradation_labels):
+        rate = df_to_plot[df_to_plot["degradation"] == degr_label]["preprocessed_rate"].iloc[0]
+        ax.pie(
+            [rate, 1 - rate],
+            startangle=90,
+            colors=[COLORS[0], "white"]
+        )
+        ax.set_title(degr_label)
+
+    fig.suptitle(f"{dataset}, {degradation_name} - Úspěšnost předzpracování")
+    plt.tight_layout()
+
+    path = Path(f"{FIGURES_DIRECTORY}/preprocessing_{dataset}_{degradation}.pdf")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(path, bbox_inches="tight")
+
+
 def main():
     df = load_data(RESULTS_DIRECTORY)
-    print(df["preprocessing_failed"].describe())
+
+    df["FPR"] = df["fp"] / (df["fp"] + df["tn"])
+    df["FNR"] = df["fn"] / (df["fn"] + df["tp"])
+    df["preprocessed_rate"] = df["processed"] / df["total_input"]
 
     for dataset in DATASETS:
         for degradation in DEGRADATIONS:
             plot_auc(df, dataset, degradation)
+            plot_fpr_fnr(df, dataset, degradation)
+            plot_preprocessing(df, dataset, degradation)
 
-    
 
 if __name__ == "__main__":
     main()

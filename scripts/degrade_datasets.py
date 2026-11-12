@@ -22,36 +22,36 @@ SHARING_REPETITIONS = [1, 2, 4, 8]
 NOISE_STDDEVS = [5, 15, 40]
 
 
-"""Composes a path for a newly created file.
-
-@param dataset: Name of the dataset.
-@param inner_path: Relative path of the image in the dataset.
-@param name: Base file name without the suffix.
-@param suffix: Suffix used to identify the degradation variant.
-@return: Path for the newly created file.
-"""
 def compose_path(dataset, inner_path, name, suffix):
+    """
+    @brief Composes a path for a newly created file.
+    @param dataset: Name of the dataset.
+    @param inner_path: Relative path of the image in the dataset.
+    @param name: Base file name without the suffix.
+    @param suffix: Suffix used to identify the degradation variant.
+    @return: Path for the newly created file.
+    """
     return f"data/{dataset}{suffix}/{inner_path}/{name}{suffix}.png"
 
 
-"""Saves image in the PNG format.
-
-@param img: Image to be saved.
-@param path_str: Destination path.
-"""
 def save_png(img, path_str):
+    """
+    @brief Saves image in the PNG format.
+    @param img: Image to be saved.
+    @param path_str: Destination path.
+    """
     path = Path(path_str)
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, format="PNG")
 
 
-"""Performs JPEG compression (without saving the image as a file).
-
-@param img: Image to be compressed.
-@param quality: JPEG quality used for compression.
-@return: Compressed image.
-"""
 def jpeg_compress(img, quality):
+    """
+    @brief Performs JPEG compression (without saving the image as a file).
+    @param img: Image to be compressed.
+    @param quality: JPEG quality used for compression.
+    @return: Compressed image.
+    """
     buffer = BytesIO()
     img.save(buffer, format="JPEG", quality=quality)
     buffer.seek(0)
@@ -60,16 +60,15 @@ def jpeg_compress(img, quality):
         return compressed.copy()
 
 
-
-"""Compresses the given image according to all `JPEG_QUALITIES` 
-and saves the created images.
-
-@param img: Image to be compressed.
-@param name: Base file name without the suffix.
-@param inner_path: Relative path of the image in the dataset.
-@param dataset: Name of the dataset.
-"""
 def operation_compress(img, name, inner_path, dataset):
+    """
+    @brief Compresses the given image according to all `JPEG_QUALITIES` 
+        and saves the created images.
+    @param img: Image to be compressed.
+    @param name: Base file name without the suffix.
+    @param inner_path: Relative path of the image in the dataset.
+    @param dataset: Name of the dataset.
+    """
     for jpeg_quality in JPEG_QUALITIES:
         suffix = f"_jpeg_{jpeg_quality}"
         path = compose_path(dataset, inner_path, name, suffix)
@@ -77,15 +76,15 @@ def operation_compress(img, name, inner_path, dataset):
         save_png(compressed_img, path)
 
 
-"""Resizes the given image according to all `RESIZE_PERCENTAGES` 
-and saves the created images.
-
-@param img: Image to be resized.
-@param name: Base file name without the suffix.
-@param inner_path: Relative path of the image in the dataset.
-@param dataset: Name of the dataset.
-"""
 def operation_resize(img, name, inner_path, dataset):
+    """
+    @brief Resizes the given image according to all `RESIZE_PERCENTAGES` 
+           and saves the created images.
+    @param img: Image to be resized.
+    @param name: Base file name without the suffix.
+    @param inner_path: Relative path of the image in the dataset.
+    @param dataset: Name of the dataset.
+    """
     for resize_percentage in RESIZE_PERCENTAGES:
         resized_img = img.resize(
             (
@@ -99,17 +98,18 @@ def operation_resize(img, name, inner_path, dataset):
         save_png(resized_img, path)
 
 
-"""Repeatedly resizes and compresses the image. The counts of repetitions 
-are defined by `SHARING_REPETITIONS`.
-
-Resizes to 90% and compresses using JPEG compression, quality 50, in each cycle.
-
-@param img: Image to be degraded by "repeated sharing".
-@param name: Base file name without the suffix.
-@param inner_path: Relative path of the image in the dataset.
-@param dataset: Name of the dataset.
-"""
 def operation_repeated_sharing(img, name, inner_path, dataset):
+    """
+    @brief Repeatedly resizes and compresses the image. The counts of repetitions 
+           are defined by `SHARING_REPETITIONS`.
+
+    Resizes to 90% and compresses using JPEG compression, quality 50, in each cycle.
+
+    @param img: Image to be degraded by "repeated sharing".
+    @param name: Base file name without the suffix.
+    @param inner_path: Relative path of the image in the dataset.
+    @param dataset: Name of the dataset.
+    """
     for repetitions in SHARING_REPETITIONS:
         new_img = img.copy()
         for i in range(repetitions):
@@ -123,15 +123,16 @@ def operation_repeated_sharing(img, name, inner_path, dataset):
         save_png(new_img, path)
 
 
-"""Adds Gaussian noise to the given image according to all standard deviations 
-defined in `NOISE_STDDEVS` and saves the created images.
-
-@param img: Image to be degraded.
-@param name: Base file name without the suffix.
-@param inner_path: Relative path of the image in the dataset.
-@param dataset: Name of the dataset.
-"""
 def operation_noise(img, name, inner_path, dataset):
+    """
+    @brief Adds Gaussian noise to the given image according to all standard deviations 
+           defined in `NOISE_STDDEVS` and saves the created images.
+
+    @param img: Image to be degraded.
+    @param name: Base file name without the suffix.
+    @param inner_path: Relative path of the image in the dataset.
+    @param dataset: Name of the dataset.
+    """
     for stddev in NOISE_STDDEVS:
         pixels = np.asarray(img, dtype=np.float32)
         rng = np.random.default_rng(seed=42)
