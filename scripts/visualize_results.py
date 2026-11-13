@@ -107,6 +107,7 @@ def plot_auc(df, dataset, degradation):
     path = Path(f"{FIGURES_DIRECTORY}/AUC_{dataset}_{degradation}.pdf")
     path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(path, bbox_inches="tight")
+    plt.close()
 
 
 def plot_fpr_fnr(df, dataset, degradation):
@@ -156,6 +157,7 @@ def plot_fpr_fnr(df, dataset, degradation):
     path = Path(f"{FIGURES_DIRECTORY}/FPR_FNR_{dataset}_{degradation}.pdf")
     path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(path, bbox_inches="tight")
+    plt.close()
 
 
 def plot_preprocessing(df, dataset, degradation):
@@ -184,12 +186,12 @@ def plot_preprocessing(df, dataset, degradation):
         )
         ax.set_title(degr_label)
 
-    fig.suptitle(f"{dataset}, {degradation_name} - Úspěšnost předzpracování")
     plt.tight_layout()
 
     path = Path(f"{FIGURES_DIRECTORY}/preprocessing_{dataset}_{degradation}.pdf")
     path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(path, bbox_inches="tight")
+    plt.close()
 
 
 def main():
