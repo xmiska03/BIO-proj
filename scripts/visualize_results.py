@@ -22,6 +22,7 @@ import matplotlib.pyplot as plt
 RESULTS_DIRECTORY = "results/preprocessed"
 FIGURES_DIRECTORY = "figures"
 DATASETS = ["DeepFakeFace", "HiDF"]
+DETECTORS = ["effort", "gend_pe", "gend_clip", "ucf"]
 DEGRADATIONS = ["jpeg", "resize", "sharing", "noise"]
 COLORS = ["#5D75C4", "#CA7243", "#4BAA43", "#8D5DA3"]
 DOUBLE_COLORS = ["#ABBBF5", "#435DB1", "#EAB699", "#D06A34", 
@@ -38,6 +39,12 @@ DEGRADATION_LABELS_DICT = {
     "resize": sorted([f"resize_{x}" for x in degrade_datasets.RESIZE_PERCENTAGES], reverse=True),
     "sharing": [f"sharing_{x}" for x in degrade_datasets.SHARING_REPETITIONS],
     "noise": [f"noise_{x}" for x in degrade_datasets.NOISE_STDDEVS]
+}
+DETECTOR_LABELS_DICT = {
+    "effort": "Effort",
+    "gend_pe": "GenD-PE",
+    "gend_clip": "GenD-CLIP",
+    "ucf": "UCF"
 }
 
 
@@ -167,7 +174,6 @@ def plot_preprocessing(df, dataset, degradation):
     @param dataset Name of the dataset to select. 
     @param degradation Type of degradation to select.
     """
-    degradation_name = DEGRADATION_NAMES_DICT[degradation]
     degradation_labels = ["clean"] + DEGRADATION_LABELS_DICT[degradation]
     df_to_plot = df[
         df["degradation"].isin(degradation_labels) 
@@ -175,7 +181,7 @@ def plot_preprocessing(df, dataset, degradation):
         & (df["detector"] == "effort") # choose any detector, preproc. is the same
     ]
 
-    fig, axes = plt.subplots(1, len(degradation_labels), figsize=(7, 3))
+    _, axes = plt.subplots(1, len(degradation_labels), figsize=(7, 3))
 
     for ax, degr_label in zip(axes, degradation_labels):
         rate = df_to_plot[df_to_plot["degradation"] == degr_label]["preprocessed_rate"].iloc[0]
@@ -194,6 +200,38 @@ def plot_preprocessing(df, dataset, degradation):
     plt.close()
 
 
+def create_accuracy_table(df, degradation):
+    """
+    @brief Creates a LaTeX-style table of accuracy.
+    @param df DataFrame containing the data. 
+    @param degradation Type of degradation to select.
+    """
+    degradation_labels = ["clean"] + DEGRADATION_LABELS_DICT[degradation]
+    df_to_plot = df[
+        df["degradation"].isin(degradation_labels)
+    ]
+
+    print(f"\n *** {degradation} *** \n")
+
+    for degradation in degradation_labels:
+        row = [degradation.replace("_", r"\_")]
+
+        for dataset in DATASETS:
+            for detector in DETECTORS:
+                values = df_to_plot[
+                    (df_to_plot["dataset"] == dataset) &
+                    (df_to_plot["detector"] == detector) &
+                    (df_to_plot["degradation"] == degradation)
+                ]
+                if not values.empty:
+                    acc = values.iloc[0]["accuracy"] * 100
+                    row.append(f"{acc:.2f}")
+                else:
+                    row.append("-")
+
+        print(" & ".join(row) + r" \\")
+
+
 def main():
     df = load_data(RESULTS_DIRECTORY)
 
@@ -206,6 +244,9 @@ def main():
             plot_auc(df, dataset, degradation)
             plot_fpr_fnr(df, dataset, degradation)
             plot_preprocessing(df, dataset, degradation)
+
+    for degradation in DEGRADATIONS:        
+        create_accuracy_table(df, degradation)
 
 
 if __name__ == "__main__":
