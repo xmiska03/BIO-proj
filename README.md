@@ -14,7 +14,7 @@ Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úsp�
 ## Datové sady
 
 - DeepFakeFace
-  - V projektu je použita podmnožina manuálně vybravých 300 vhodných vzorků.
+  - V projektu je použita podmnožina manuálně vybraných 300 vhodných vzorků.
   - Odkaz: https://huggingface.co/datasets/OpenRL/DeepFakeFace
   - `manually_select_dff.py`
 
