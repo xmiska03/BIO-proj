@@ -13,6 +13,10 @@ Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úsp�
 
 ## Datové sady
 
+Odkaz na stažení dat:
+
+https://nextcloud.fit.vutbr.cz/s/SECtq8YYX9q3bEZ
+
 - DeepFakeFace
   - V projektu je použita podmnožina manuálně vybraných 300 vhodných vzorků.
   - Odkaz: https://huggingface.co/datasets/OpenRL/DeepFakeFace
