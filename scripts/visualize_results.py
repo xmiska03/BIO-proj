@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 RESULTS_DIRECTORY = "results/preprocessed"
 FIGURES_DIRECTORY = "figures"
 DATASETS = ["DeepFakeFace", "HiDF"]
-DETECTORS = ["effort", "gend_pe", "gend_clip", "ucf"]
+DETECTORS = ["effort", "gend_clip", "gend_pe", "ucf"]
 DEGRADATIONS = ["jpeg", "resize", "sharing", "noise"]
 COLORS = ["#5D75C4", "#CA7243", "#4BAA43", "#8D5DA3"]
 DOUBLE_COLORS = ["#ABBBF5", "#435DB1", "#EAB699", "#D06A34", 
