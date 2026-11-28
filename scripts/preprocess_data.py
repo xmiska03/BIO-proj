@@ -72,7 +72,6 @@ def run_image(image_path, output_path):
     if not cv2.imwrite(str(output_path), aligned):
         raise IOError(f"Cannot save aligned image: {output_path}")
 
-    print(f"Preprocessed image saved to {output_path}")
 
 def main():
     parser = argparse.ArgumentParser()
