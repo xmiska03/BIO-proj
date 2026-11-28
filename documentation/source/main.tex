@@ -1,0 +1,570 @@
+\documentclass[a4paper]{article}
+
+\usepackage[left=20mm, top=20mm, total={170mm, 255mm}]{geometry}
+
+\geometry{margin=2cm}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[czech]{babel}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\hyphenation{Deep-Fake-Face}
+
+\title{
+  {\textbf{Robustnost detektoru deepfake obličejů vůči kompresi a~opakovanému sdílení }} \\ [0.25em]
+  \normalsize{BIO 2026/27}
+}
+\author{
+  Tým xmiska03 \\
+  \normalsize{Zuzana Miškaňová (xmiska03, \href{mailto:xmiska03@stud.fit.vut.cz}{xmiska03@stud.fit.vut.cz})} \\
+  \normalsize{David Machů (xmachu05, \href{mailto:xmachu05@stud.fit.vut.cz}{xmachu05@stud.fit.vut.cz})}
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Úvod}
+
+Projekt se zabývá analýzou vlivu základních obrazových operací na úspěšnost vybraných detektorů deepfake obličejů. V rámci projektu byl otestován vliv čtyř obrazových operací (JPEG komprese, změny rozlišení, simulace opakovaného sdílení a přidání gaussovského šumu) na výsledky čtyř detektorů, a to na dvou datových sadách z různých zdrojů.
+
+Dokumentace popisuje výběr detektorů, datových sad a obrazových operací, poskytuje základní přehled struktury implementace, uvádí výběr metrik po hodnocení detektorů a detailně analyzuje výsledky provedených experimentů. 
+
+\section{Výběr detektorů}
+
+Pro analýzu byly vybrány 4 detektory. Detektory Effort a UCF jsou převzaty z platformy DeepfakeBench\footnote{\url{https://github.com/SCLBD/DeepfakeBench/tree/main}}, detektory GenD-PE a GenD-CLIP z projektu GenD\footnote{\url{https://github.com/yermandy/GenD/tree/main}}. Další informace o detektorech jsou v tabulce \ref{tab:detectors}.
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{llll}
+        \hline
+         \textbf{Detektor} & \textbf{Zdroj} & \textbf{Trénovací data} & \textbf{Konference} \\
+         \hline
+         \textbf{Effort} (CLIP ViT-L/14) \cite{yan2025orthogonalsubspacedecompositiongeneralizable} & \href{https://github.com/SCLBD/DeepfakeBench/tree/main}{DeepfakeBench} & FaceForensics++ & ICML 2025 \\
+         \textbf{UCF} \cite{10377430} & \href{https://github.com/SCLBD/DeepfakeBench/tree/main}{DeepfakeBench} & FF-F2F, FF-DF, FF-FS, FF-NT & ICCV 2023 \\
+         \textbf{GenD-PE-L} \cite{Yermakov_2026} & \href{https://github.com/yermandy/GenD/tree/main}{GenD} & FaceForensics++ (s augmentací) & WACV 2026 \\
+         \textbf{GenD-CLIP-L/14} \cite{Yermakov_2026} & \href{https://github.com/yermandy/GenD/tree/main}{GenD} & FaceForensics++ (s augmentací) & WACV 2026 \\
+         \hline
+    \end{tabular}
+    \caption{Vybrané detektory.}
+    \label{tab:detectors}
+\end{table}
+
+TODO ještě něco o detektorech?
+
+
+\section{Výběr datových sad}
+
+V projekty byly použity 2 základní datové sady, DeepFakeFace\footnote{\url{https://huggingface.co/datasets/OpenRL/DeepFakeFace}} \cite{song2023robustness} a HiDF\footnote{\url{https://github.com/DSAIL-SKKU/HiDF}} (Human-Indistinguishable Deepfake) \cite{10.1145/3711896.3737399}. Z každé byla vybrána podmnožina 300 vzorků v zložení 150 pravých a 150 deepfake snímků. Rozložení vybraných vzorků je zobrazeno v tabulce \ref{tab:datasets}.
+
+Tyto datové sady mají rozličné vlastnosti. Datová sada HiDF je mírně novější než DeepfakeFace a obsahuje snímky ve vyšším rozlišení. Zatím co u HiDF má každý snímek rozlišení 1024 $\times$ 1024 pixelů, u DeepFakeFace je rozlišení různé, vyskytuje se 512~$\times$~512, 440 $\times$ 537, 204 $\times$ 283 pixelů i jiná rozlišení. U HiDF jsou snímky už téměř správně zarovnané, u DeepFakeFace tomu tak není.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lllr}
+    \hline
+    \textbf{Dataset} & \textbf{Kategorie} & \textbf{Třída} & \textbf{Počet} \\
+    \hline
+    \multirow{5}{*}{\textbf{DeepFakeFace}}
+        & wiki       & Real & 150 \\
+        & text2img   & Fake & 50  \\
+        & inpainting & Fake & 50  \\
+        & insight    & Fake & 50  \\
+        &            &      & \textbf{300} \\
+    \hline
+    \multirow{3}{*}{\textbf{HiDF}}
+        & real & Real & 150 \\
+        & fake & Fake & 150 \\
+        &      &      & \textbf{300} \\
+    \hline
+        & \textbf{Celkem} & & \textbf{600} \\
+    \hline
+\end{tabular}
+\caption{Počet vybraných vzorků z jednotlivých datových sad.}
+\label{tab:datasets}
+\end{table}
+
+
+\section{Degradační sada}
+
+V rámci práce byla analyzována robustnost detektorů vzhledem k 4 vybraným degradačním operacím s různými úrovněmi intenzity. Byly zvoleny tyto degradační operace:
+
+\begin{itemize}
+    \item JPEG komprese -- parameter kvality 85\%, 70\%, 50\%, 30\%  a 10\%,
+    \item změna rozlišení -- zmenšení na 80\%, 65\%, 50\%, 30\% a 15\%,
+    \item simulace opakovaného sdílení -- 1, 2, 4 a 8 cyklů komprese a změny rozlišení, v každém cyklu probíhá zmenšení na 90\% a JPEG komprese s parametrem kvality nastaveným na 50\%,
+    \item přidání gaussovského šumu -- šum se standardní odchylkou 5, 15 a 40.
+\end{itemize}
+
+\section{Implementace}
+
+Implementace využívá externí projekty DeepFakeBench a GenD. Každý z těchto projektů využívá jinou verzi Pythonu, a proto oba běží ve vlastních virtuálních prostředích.
+
+Struktura projektu:
+
+\begin{itemize}
+    \item adresář \texttt{data} -- Datové sady (původní i nově vytvořené).
+    \item adresář \texttt{external} -- DeepfakeBench a GenD.
+    \item adresář \texttt{figures} -- Grafy zobrazující výsledky experimentů.
+    \item adresář \texttt{results} -- Výsledky experimentů jako JSON soubory.
+    \item adresář \texttt{scripts} -- Skripty, jsou popsané níže.
+    \item \texttt{README.md}
+    \item \texttt{requirements.txt}
+\end{itemize}
+
+V adresáři \texttt{scripts} se nacházejí následující skripty: \texttt{download\_hdif.py} a \texttt{manually\_select\_dff.py}, které byly použity při vytváření základních datových sad.
+Skript \texttt{degrade\_datasets.py} vytváří degenerační datovou sadu.
+Skripty \texttt{preprocess\_data.py} a \texttt{prepare\_json.py} připravují prostředí pro spuštění detektorů.
+Skript \texttt{visualize\_results.py} vytváří grafy, ostatní skripty slouží ke spouštění experimentů a ukládání jejich výsledků.
+
+Zde je podrobnější popis skriptů.
+
+\begin{itemize}
+    \item \texttt{download\_hdif.py} -- Stahuje náhodnou podmnožinu datové sady HiDF.
+    \item \texttt{manually\_select\_dff.py} -- Slouží pro manuální výběr podmnožiny z datové sady DeepFakeFace. Manuální výběr byl potřebný proto, že mnohé snímky z datové sady DeepFakeFace jsou pro tento projekt nevhodné (zakryté obličeje).  
+    \item \texttt{degrade\_datasets.py} -- Skript pro \textbf{vytvoření degenerační sady}. Ze základních datových sad vytváří nové datové sady s příponami (HiDF\_jpeg\_85, HiDF\_jpeg\_70, \ldots). Nové datové sady jsou umístěné stejně jako ty původní v adresáři \texttt{data}.
+    
+    \item \texttt{preprocess\_data.py} -- Předzpracuje snímky tak, aby byly připraveny pro analýzu pomocí detektorů. Využívá se k tomu upravený skript \texttt{preprocess.py} z DeepfakeBench, který detekuje obličej, zarovná ho a snímku ořeže. Upravené snímky se pro každou část datové sady zvlášť uloží do adresáře \texttt{frames} (napr. \texttt{HiDF/fake/frames}).  
+    \item \texttt{prepare\_json.py} -- Vytvoří JSON soubory popisující datové sady. Ty jsou potřebné pro spuštění detektorů. JSON soubory ukládá do adresáře \texttt{data\_json}.
+    \item \texttt{results\_utils.py} -- Poskytuje pomocnou funkci pro zjednocení formátu výstupů z detektorů DeepfakeBench a GenD. Vytváří JSON s~hodnotami metrik pro jeden test detektoru na datové sadě.
+    \item \texttt{test\_dfb.sh}, \texttt{test\_dfb.py} -- \textbf{Spouští experimenty nad všemi datovými sadami pro detektory z DeepfakeBench.} Výsledky experimentů se ukládají do adresáře \texttt{results}.
+    \item \texttt{test\_gend.sh}, \texttt{test\_gend.py} -- \textbf{Spouští experimenty nad všemi datovými sadami pro detektory z GenD.} Výsledky experimentů se ukládají do adresáře \texttt{results}. 
+    \item \texttt{predict.sh} -- \textbf{Pro vstupní snímek vrátí skóre a rozhodnutí pravý/manipulovaný každého detektoru.}
+
+    \item \texttt{visualize\_results.py} -- Vykreslí grafy na základě výsledků experimentů uložených v adresáři \texttt{results}. Grafy ukládá do adresáře \texttt{figures}.
+\end{itemize}
+
+
+\section{Výsledky experimentů}
+
+Byly provedeny experimenty pro všechny kombinace detektor × datová sada × operace × intenzita. Popis výsledků experimentů je rozdělen do sekcí podle typu degradační operace.
+
+Ve vyhodnocení experimentů jsou použity následující metriky:
+
+\begin{itemize}
+    \item \textbf{Úspěšnost předzpracování.} Některé snímky neprošly předzpracovaním, protože na nich skript pro předzpracování nedetekoval obličej, a tím pádem se vůbec nedostaly k detektorům. U základních datasetů je úspěšnost předzpracování 100\%, s vyšší intenzitou degradace obecně klesá. 
+    \item \textbf{Přesnost (\textit{accuracy}).} Podíl správně určených snímků z celkového počtu snímků, které prošli předzpracováním.
+    \item \textbf{FPR (\textit{false positive rate}) a FNR (\textit{false negative rate}).} V kontextu projektu dávají pojmy negativní/pozitivní výsledek detektoru deepfake (negativní (0) -- není to deepfake, pozitivní (1) -- je to deepfake) větší smysl než v oblasti biomerie častěji používané termíny odmítnutí/přijetí. Nepoužíváme tedy míry FAR a FRR, ale
+        \begin{itemize}
+            \item FPR -- podíl snímků, které byly určeny jako deepfake, z celkového počtu snímků, které jsou pravé a~prošli předzpracováním,
+            \item FNR -- podíl snímků, které byly určeny jako pravé, z celkového počtu snímků, které jsou deepfake a~prošli předzpracováním.
+        \end{itemize}
+    \item \textbf{AUC (\textit{area under curve}).} Míra, která určuje, jak rozdílné jsou skóre pravých a deepfake snímků. AUC může mít vysokou hodnotu, i když je accuracy nízká (například když jsou téměř všechny snímky určeny jako deepfake, ale velká většina deepfake snímků má vyšší skóre než pravé snímky, což u exprimentů někdy nastávalo).
+\end{itemize}
+
+Tyto metriky byly vybrány, aby analýza co nejlépe vystihovala všechny aspekty chování detektorů. Zejména by měla odpovědět na následující otázky: kolik snímků se vůbec dostalo k detektoru (úspěšnost předzpracování), kolik snímků detektor určil správně (přesnost), jestli detektor měl spíš tendencii označovat pravé snímky za falešné nebo falešné snímky za pravé (FPR a FNR), a jak dobře detektor rozlíšil pravé a falešné snímky (AUC).
+
+\subsection{Výsledky na základních datových sadách}
+
+Výsledky experimentů na základních datových sadách (bez degradace, označení \texttt{clean}) tvoří základ všech následujících statistik. Tvoří referenční hodnoty pro všechny experimenty s degradačními operacemi.
+
+Na základní datové sadě DeepfakeFace dosahují nejlepší přesnost detektory Effort a Gend-CLIP (87,33\% a~85,67\%).
+
+Na základní datové sadě HiDF dosahuje nejlepší přesnost detektor GenD-PE (85,67\%).
+
+Detektor UCF dosahuje u obou datových sad nízkou přesnost (u datové sady HiDF mírně lepší). 
+
+\textbf{U datové sady DeepfakeFace} mají všechny detektory výrazně vyšší FNR než FPR. \textbf{Detektory} tedy \textbf{často označují falešné snímky za pravé.} Detektor UCF označuje téměr všechny snímky za pravé.
+
+\textbf{U datové sady HiDF} je tomu jinak. \textbf{Detektory} Effort, Gend-CLIP i GenD-PE mají naopak výrazně vyšší FPR než FNR, \textbf{mají} tedy \textbf{tendenci označovat i pravé snímky za falešné}. Výjimkou je detektor UCF, který má vyšší FNR a dokonce opět označuje většinu falešných snímků za pravé.
+
+U DeepfakeFace má nejvyšší AUC detektor Effort (93,23\%), u HiDF mají nejvyšší AUC detektory Effort a~GenD-PE (96,6\% a 97,08\%). 
+
+TODO grafy skóre
+
+
+
+\subsection{JPEG komprese}
+
+Přesnost detektorů pro oba datové sady a všechny úrovně JPEG komprese je uvedena v tabulce \ref{tab:jpeg_accuracy}, úspěšnost předzpracování a metriky FPR, FNR a AUC jsou zobrazeny na obrázku \ref{fig:jpeg_all}.
+
+JPEG komprese nemá velký vliv na úspešnost předzpracovaní. Předzpracování zlyhalo jen u několika málo snímek z DeepfakeFace při vyšších úrovních komprese (obr. \ref{fig:preprocessing_DeepFakeFace_jpeg}).
+
+U datové sady DeepfakeFace přesnost detektorů se zvyšující se mírou komprese obecně klesá. Nejlepší zůstává detektor Effort. U datové sady HiDF jsou výsledky překvapivé -- detektory dosahují nejlepší přesnost při JPEG kompresi s parametrem kvality nastaveným na 50\% nebo 30\%. Dosahují dokonce vyšší přesnost než u základní datové sady bez komprese (tab.~\ref{tab:jpeg_accuracy}).
+
+FNR i FPR se u DeepfakeFace se zvyšující se mírou komprese zvyšuje (FNR výrazněji, obr. \ref{fig:FPR_FNR_DeepFakeFace_jpeg}). U HiDF se zvyšující se mírou komprese \textbf{znižuje FPR} a zvyšuje FNR (obr. \ref{fig:FPR_FNR_HiDF_jpeg}) . Nabízí se tak vysvětlení anomálie u HiDF: \textbf{JPEG komprese obecně zvyšuje pravděpodobnost, že bude snímek považován za pravý.} U~HiDF, kde má většina detektorů tendenci označovat pravé snímky za falešné, se tento efekt projeví zlepšením přesnosti detektorů.
+
+Na grafech metriky AUC (obr. \ref{fig:AUC_DeepFakeFace_jpeg}, \ref{fig:AUC_HiDF_jpeg}) je dobře vidět, od jaké úrovně přestává mít JPEG komprese zmíněný efekt \uv{zvyšování pravosti} snímku a začíná zhoršovat rozlišovací schopnost detektorů. U DeepfakeFace je to od parametru kvality 50\% a u HiDF až od parametru kvality 10\%.
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{r|cccc|cccc}
+        & \multicolumn{4}{c|}{DeepFakeFace}
+        & \multicolumn{4}{c}{HiDF} \\
+        \midrule
+        & Effort & GenD-CLIP & GenD-PE & UCF{ } & { }Effort & GenD-CLIP & GenD-PE & UCF \\
+        \midrule
+        clean & 87.33 & 85.67 & 80.00 & 54.33 & 81.33 & 82.67 & 85.67 & 64.33 \\
+        jpeg\_85 & 86.67 & 83.67 & 75.33 & 52.33 & 80.33 & 82.67 & 86.00 & 64.00 \\
+        jpeg\_70 & 86.33 & 83.67 & 76.33 & 52.67 & 81.67 & 82.00 & 86.67 & 64.00 \\
+        jpeg\_50 & 79.60 & 76.25 & 69.90 & 50.17 & 84.00 & \textbf{84.00} & \textbf{92.33} & 64.33 \\
+        jpeg\_30 & 76.67 & 75.00 & 67.33 & 51.33 & \textbf{88.33} & 82.67 & 90.67 & 59.33 \\
+        jpeg\_10 & 68.51 & 62.98 & 55.71 & 51.21 & 80.00 & 69.00 & 77.00 & 50.00 \\
+    \end{tabular}
+    \caption{Přesnost (\textit{accuracy}) detektorů [\%] pro různé úrovně \textbf{JPEG komprese}.}
+    \label{tab:jpeg_accuracy}
+\end{table}
+
+\begin{figure}[ht]
+    \centering
+
+    % predzpracovani
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_DeepFakeFace_jpeg.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně JPEG komprese na datové sadě DeepFakeFace.}
+        \label{fig:preprocessing_DeepFakeFace_jpeg}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_HiDF_jpeg.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně JPEG komprese na datové sadě HiDF.}
+        \label{fig:preprocessing_HiDF_jpeg}
+    \end{subfigure}
+
+    \medskip
+
+    % FPR, FNR
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_DeepFakeFace_jpeg.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně JPEG komprese na datové sadě DeepFakeFace.}
+        \label{fig:FPR_FNR_DeepFakeFace_jpeg}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_HiDF_jpeg.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně JPEG komprese na datové sadě HiDF.\\}
+        \label{fig:FPR_FNR_HiDF_jpeg}
+    \end{subfigure}
+
+    \medskip
+
+    % AUC
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_DeepFakeFace_jpeg.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně JPEG komprese na datové sadě DeepFakeFace.}
+        \label{fig:AUC_DeepFakeFace_jpeg}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_HiDF_jpeg.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně JPEG komprese na datové sadě HiDF.}
+        \label{fig:AUC_HiDF_jpeg}
+    \end{subfigure}
+
+    \caption{Úspešnost předzpracování a srovnání FPR, FNR a AUC detektorů pro různé úrovně \textbf{JPEG komprese}.}
+    \label{fig:jpeg_all}
+\end{figure}
+
+
+
+\subsection{Změna rozlišení}
+
+Přesnost detektorů pro oba datové sady a všechny úrovně změny rozlišení je uvedena v tabulce \ref{tab:resize_accuracy}, úspěšnost předzpracování a metriky FPR, FNR a AUC jsou zobrazeny na obrázku \ref{fig:resize_all}.
+
+Jelikož má datová sada DeepfakeFace poměrně nízké rozlišení, zmenšení u ní mělo silný vliv na úspěsnost předzpracovaní. Při zmenšení na 15\% původní velikosti téměr u poloviny snímků předzpracování zlyhalo (obr. \ref{fig:preprocessing_DeepFakeFace_resize}).
+
+Tabulka \ref{tab:resize_accuracy} ukazuje, že znižování rozlišení u všech kombinací datová sada × detektor znižuje přesnost detektoru.
+
+Grafy FPR a FNR ukazují, že obecně se znižováním rozlišení dochází k nárůstu FPR a mírnému poklesu FNR (obr. \ref{fig:FPR_FNR_DeepFakeFace_resize}, \ref{fig:FPR_FNR_HiDF_resize}). U datové sady DeepfakeFace začínají být změny výrazné u zmenšení na 50\%, u HiDF u zmenšení na 30\% (307 $\times$ 307 pixelů). Z toho vyplývá, že \textbf{znižování rozlišení} má opačný efekt než JPEG komprese -- \textbf{zvyšuje pravděpodobnost, že bude snímek považován za falešný}.
+
+Grafy AUC potvrzují, že znižování rozlišení zhoršuje schopnost detektorů rozlíšit pravé a falešné snímky (obr. \ref{fig:AUC_DeepFakeFace_resize}, \ref{fig:AUC_HiDF_resize}).
+
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{r|cccc|cccc}
+        & \multicolumn{4}{c|}{DeepFakeFace}
+        & \multicolumn{4}{c}{HiDF} \\
+        \midrule
+        & Effort & GenD-CLIP & GenD-PE & UCF{ } & { }Effort & GenD-CLIP & GenD-PE & UCF \\
+        \midrule
+        clean & 87.33 & 85.67 & 80.00 & 54.33 & 81.33 & 82.67 & 85.67 & 64.33 \\
+        resize\_80 & 87.21 & 86.20 & 79.12 & 53.87 & 79.33 & 80.67 & 84.67 & 62.33 \\
+        resize\_65 & 86.53 & 85.19 & 77.44 & 53.54 & 79.33 & 80.67 & 82.33 & 61.67 \\
+        resize\_50 & 84.56 & 80.54 & 74.50 & 55.03 & 77.00 & 80.67 & 83.67 & 62.33 \\
+        resize\_30 & 79.93 & 76.19 & 70.75 & 51.02 & 71.67 & 77.00 & 80.33 & 64.00 \\
+        resize\_15 & 67.08 & 63.98 & 52.17 & 47.83 & 72.33 & 65.00 & 60.67 & 64.67 \\
+    \end{tabular}
+    \caption{Přesnost (\textit{accuracy}) detektorů [\%] pro různé úrovně \textbf{změny rozlišení}.}
+    \label{tab:resize_accuracy}
+\end{table}
+
+\begin{figure}[ht]
+    \centering
+
+    % predzpracovani
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_DeepFakeFace_resize.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně změny rozlišení na datové sadě DeepFakeFace.}
+        \label{fig:preprocessing_DeepFakeFace_resize}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_HiDF_resize.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně změny rozlišení na datové sadě HiDF.}
+        \label{fig:preprocessing_HiDF_resize}
+    \end{subfigure}
+
+    \medskip
+
+    % FPR, FNR
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_DeepFakeFace_resize.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně změny rozlišení na datové sadě DeepFakeFace.}
+        \label{fig:FPR_FNR_DeepFakeFace_resize}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_HiDF_resize.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně změny rozlišení na datové sadě HiDF.\\}
+        \label{fig:FPR_FNR_HiDF_resize}
+    \end{subfigure}
+
+    \medskip
+
+    % AUC
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_DeepFakeFace_resize.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně změny rozlišení na datové sadě DeepFakeFace.}
+        \label{fig:AUC_DeepFakeFace_resize}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_HiDF_resize.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně změny rozlišení na datové sadě HiDF.}
+        \label{fig:AUC_HiDF_resize}
+    \end{subfigure}
+
+    \caption{Úspešnost předzpracování a srovnání FPR, FNR a AUC detektorů pro různé úrovně \textbf{změny rozlišení}.}
+    \label{fig:resize_all}
+\end{figure}
+
+
+
+\subsection{Simulace opakovaného sdílení}
+
+Přesnost detektorů pro oba datové sady a všechny úrovně simulace opakovaného sdílení je uvedena v tabulce \ref{tab:sharing_accuracy}, úspěšnost předzpracování a metriky FPR, FNR a AUC jsou zobrazeny na obrázku \ref{fig:sharing_all}.
+
+U tohoto scénáře se občas vyskytovalo zlyhání předzpracování, ale nikdy ne u více než 3\% snímků (obr. \ref{fig:preprocessing_DeepFakeFace_sharing}, \ref{fig:preprocessing_HiDF_sharing}).
+
+Jelikož je součastí simulace opakovaného sdílení i JPEG komprese, u přesnosti detektorů na datové sadě HiDF se opět vyskytuje anomálie, kdy vyšší úroveň degradace zvyšuje přesnost detektorů, což je obzvlášť výrazné u~detektoru Effort, který dosahuje nejlepší přesnost až při 8 cyklech opakovaného sdílení. U datové sady DeepfakeFace se však tento efekt nevyskytuje (tab. \ref{tab:sharing_accuracy}).
+
+U datové sady DeepfakeFace má FPR i FNR se zvyšujícím se počtem cyklů narůstající trend, u~HiDF u~všech detektorů FPR klesá a FNR stoupá (obr. \ref{fig:FPR_FNR_DeepFakeFace_sharing}, \ref{fig:FPR_FNR_HiDF_sharing}). \textbf{U HiDF se} tedy \textbf{i zde projevuje schopnost JPEG komprese zvyšovat pravděpodobnost, že bude snímek považován za pravý.}
+
+U datové sady DeepfakeFace AUC všech detektorů se zvyšujícím se počtem cyklů simulace opakovaného sdílení klesá. U HiDF se s výjimkou detektoru GenD-PE téměr nemění. Simulace opakovaného sdílení tedy u~této datové sady nenarušuje schopnost detektorů rozlišovat pravé a falešné snímky (obr. \ref{fig:AUC_DeepFakeFace_sharing}, \ref{fig:AUC_HiDF_sharing}).
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{r|cccc|cccc}
+        & \multicolumn{4}{c|}{DeepFakeFace}
+        & \multicolumn{4}{c}{HiDF} \\
+        \midrule
+        & Effort & GenD-CLIP & GenD-PE & UCF{ } & { }Effort & GenD-CLIP & GenD-PE & UCF \\
+        \midrule
+        clean & 87.33 & 85.67 & 80.00 & 54.33 & 81.33 & 82.67 & 85.67 & 64.33 \\
+        sharing\_1 & 82.03 & 80.34 & 69.83 & 52.88 & 83.33 & 81.67 & \textbf{90.33} & 63.00 \\
+        sharing\_2 & 83.22 & 77.18 & 66.78 & 52.01 & 83.67 & 83.00 & 87.00 & 56.67 \\
+        sharing\_4 & 78.11 & 74.07 & 61.95 & 50.17 & 86.96 & \textbf{85.62} & 82.94 & 55.18 \\
+        sharing\_8 & 70.55 & 68.15 & 60.27 & 51.71 & \textbf{88.67} & 85.00 & 79.00 & 51.67 \\
+    \end{tabular}
+    \caption{Přesnost (\textit{accuracy}) detektorů [\%] pro různé úrovně \textbf{simulace opakovaného sdílení}.}
+    \label{tab:sharing_accuracy}
+\end{table}
+
+\begin{figure}[ht]
+    \centering
+
+    % predzpracovani
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_DeepFakeFace_sharing.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně simulace opakovaného sdílení na datové sadě DeepFakeFace.}
+        \label{fig:preprocessing_DeepFakeFace_sharing}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_HiDF_sharing.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně simulace opakovaného sdílení na datové sadě HiDF.}
+        \label{fig:preprocessing_HiDF_sharing}
+    \end{subfigure}
+
+    \medskip
+
+    % FPR, FNR
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_DeepFakeFace_sharing.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně simulace opakovaného sdílení na datové sadě DeepFakeFace.}
+        \label{fig:FPR_FNR_DeepFakeFace_sharing}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_HiDF_sharing.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně simulace opakovaného sdílení na datové sadě HiDF.}
+        \label{fig:FPR_FNR_HiDF_sharing}
+    \end{subfigure}
+
+    \medskip
+
+    % AUC
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_DeepFakeFace_sharing.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně simulace opakovaného sdílení na datové sadě DeepFakeFace.}
+        \label{fig:AUC_DeepFakeFace_sharing}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_HiDF_sharing.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně simulace opakovaného sdílení na datové sadě HiDF.\\}
+        \label{fig:AUC_HiDF_sharing}
+    \end{subfigure}
+
+    \caption{Úspešnost předzpracování a srovnání FPR, FNR a AUC detektorů pro různé úrovně \textbf{simulace opakovaného sdílení}.}
+    \label{fig:sharing_all}
+\end{figure}
+
+
+
+\subsection{Přidání gaussovského šumu}
+
+Přesnost detektorů pro oba datové sady a všechny zkoumané úrovně gaussovského šumu je uvedena v tabulce~\ref{tab:noise_accuracy}, úspěšnost předzpracování a metriky FPR, FNR a AUC jsou zobrazeny na obrázku \ref{fig:noise_all}.
+
+V tomto scenáři někdy zlyhávalo předzpracování snímků z datové sady DeepfakeFace, při přidání šumu se standardní odchylkou 40 zlyhalo u 10,33\% snímků (obr. \ref{fig:preprocessing_DeepFakeFace_noise}).
+
+Přesnost detektorů na datové sadě DeepfakeFace se s přidáváním šumu dle očekávání znižovala, \textbf{u datové sady HiDF} naopak \textbf{mírné přidání šumu vedlo ke větší přesnosti detektorů} (tab. \ref{tab:noise_accuracy}).
+
+U datové sady DeepfakeFace měly hodnoty FPR i FNR se zvyšující se standardní odchylkou šumu narůstající trend, u datové sady HiDF vypadají spíš náhodně (obr. \ref{fig:FPR_FNR_DeepFakeFace_noise}, \ref{fig:FPR_FNR_HiDF_noise}).
+
+Grafy AUC zobrazují dle očekávání zhoršující se schopnost detektorů rozlišovat pravé a falešné snímky při přidání šumu (obr. \ref{fig:AUC_DeepFakeFace_noise}, \ref{fig:AUC_HiDF_noise}).
+
+Detektor UCF si při přidání šumu se standardní odchylkou 40 vedl hůre než náhodný klasifikátor (jeho přesnost i hodota AUC byly u obou datových sad pod úrovní 50\%).
+
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{r|cccc|cccc}
+        & \multicolumn{4}{c|}{DeepFakeFace}
+        & \multicolumn{4}{c}{HiDF} \\
+        \midrule
+        & Effort & GenD-CLIP & GenD-PE & UCF{ } & { }Effort & GenD-CLIP & GenD-PE & UCF \\
+        \midrule
+        clean & 87.33 & 85.67 & 80.00 & 54.33 & 81.33 & 82.67 & 85.67 & 64.33 \\
+        noise\_5 & 85.33 & 83.67 & 79.33 & 53.33 & 78.33 & 81.67 & \textbf{88.67} & 61.00 \\
+        noise\_15 & 78.72 & 71.96 & 70.27 & 50.68 & \textbf{82.67} & \textbf{85.00} & 88.00 & 50.33 \\
+        noise\_40 & 70.26 & 64.31 & 60.97 & 36.80 & 73.33 & 65.00 & 80.33 & 47.67 \\
+    \end{tabular}
+    \caption{Přesnost (\textit{accuracy}) detektorů [\%] pro různé úrovně \textbf{přidání gaussovského šumu}.}
+    \label{tab:noise_accuracy}
+\end{table}
+
+\begin{figure}[ht]
+    \centering
+
+    % predzpracovani
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_DeepFakeFace_noise.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně přidání gaussovského šumu na datové sadě DeepFakeFace.}
+        \label{fig:preprocessing_DeepFakeFace_noise}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/preprocessing_HiDF_noise.pdf}
+        \caption{Porovnání úspěšnosti předzpracování (detekce a zarovnání tváře) pro různé úrovně přidání gaussovského šumu na datové sadě HiDF.}
+        \label{fig:preprocessing_HiDF_noise}
+    \end{subfigure}
+
+    \medskip
+
+    % FPR, FNR
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_DeepFakeFace_noise.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně přidání gaussovského šumu na datové sadě DeepFakeFace.}
+        \label{fig:FPR_FNR_DeepFakeFace_noise}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/FPR_FNR_HiDF_noise.pdf}
+        \caption{Porovnání metrik FPR a FNR pro různé detektory a~různé úrovně přidání gaussovského šumu na datové sadě HiDF.}
+        \label{fig:FPR_FNR_HiDF_noise}
+    \end{subfigure}
+
+    \medskip
+
+    % AUC
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_DeepFakeFace_noise.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně přidání gaussovského šumu na datové sadě DeepFakeFace.}
+        \label{fig:AUC_DeepFakeFace_noise}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/AUC_HiDF_noise.pdf}
+        \caption{Porovnání metriky AUC pro různé detektory a různé úrovně přidání gaussovského šumu na datové sadě HiDF.\\}
+        \label{fig:AUC_HiDF_noise}
+    \end{subfigure}
+
+    \caption{Úspešnost předzpracování a srovnání FPR, FNR a AUC detektorů pro různé úrovně \textbf{přidání gaussovského šumu}.}
+    \label{fig:noise_all}
+\end{figure}
+
+
+
+\section{Návrh opatření pro zvýšení robustnosti}
+
+TODO
+
+\section{Závěr}
+
+Výsledky detektorů na základních datových sadách bez úpravy byly značně rozdílné -- u datové sady DeepfakeFace měli detektory tendenci označovat deepfake snímky za pravé, zatím co u datové sady HiDF většina detektorů častěji chybovala z toho důvodu, že označili pravé snímky za deepfake.
+
+Očekávaným výsledkem experimentů s obrazovými operacemi byl fakt, že přesnost detektorů deepfake obličejů se s degradací snímků zhoršuje. Toto očekávaní se ne vždy naplnilo, u datové sady HiDF někdy vedla JPEG komprese, simulace opakovaného sdílení i přidání gaussovského šumu ke zvýšení přesnosti (\textit{accuracy}) detektorů. Hodnota metriky AUC však při tom zůstávala přibližně stejná.
+
+Tyto výsledky lze vysvětlit tím, že JPEG komprese, simulace opakovaného sdílení i přidání gaussovského šumu zvyšují pravděpodobnost, že bude snímek považován za pravý, což lze vyčíst z grafů FPR a FNR. Jelikož u datové sady HiDF detektory často označovali pravé snímky za deepfake a tyto operace \uv{posunuli skóre snímků níže}, výsledkem bylo znížení počtu pravých snímků považovaných za falešné a tím pádem zvýšení přesnosti detektorů.
+
+Znižování rozlišení má opačný efekt než JPEG komprese, zvyšuje pravděpodobnost, že bude snímek považován za falešný.
+
+Ze zkoumaných detektorů deepfake obličejů dosahuje nejlepší výsledky detektor Effort, nejhorší výsledky má detektor UCF.
+
+V průběhu práce na projektu bylo také zajímavé zjištění, že způsob předzpracování snímků má velký vliv na výsledky experimentů. Zarovnání obličeje je totiž také obrazovou operací, při níž se snímek mění je nutné aproximovat nové hodnoty pixelů.
+
+
+\section{Literatura}
+
+{ \raggedright
+\begingroup
+\bibliographystyle{czplain}
+\renewcommand
+\refname{}
+\bibliography{bib}
+\endgroup
+} 
+
+\end{document}
