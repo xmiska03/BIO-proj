@@ -5,6 +5,7 @@ Environment: deepfakebench
 
 Usage:
     python scripts/preprocess_data.py
+    python scripts/preprocess_data.py --check-compression
     python scripts/preprocess_data.py --dataset DeepFakeFace_jpeg_85
     python scripts/preprocess_data.py --image input.jpg --output aligned.png
 
@@ -33,13 +34,20 @@ def list_datasets():
     return datasets
 
 
-def run_one(dataset_name):
+def run_one(dataset_name, check_compression):
     print(f"\n=== Preprocessing {dataset_name} ===")
-    subprocess.run(
-        [sys.executable, "preprocess.py", "--dataset", dataset_name],
-        cwd=PREPROCESSING,
-        check=True,
-    )
+    if check_compression:
+        subprocess.run(
+            [sys.executable, "preprocess.py", "--check-compression", "--dataset", dataset_name],
+            cwd=PREPROCESSING,
+            check=True,
+        )
+    else:
+        subprocess.run(
+            [sys.executable, "preprocess.py", "--dataset", dataset_name],
+            cwd=PREPROCESSING,
+            check=True,
+        )
 
 def run_image(image_path, output_path):
     """Align and crop one face using DeepfakeBench preprocessing."""
@@ -79,6 +87,7 @@ def main():
     group.add_argument("--dataset", type=str)
     group.add_argument("--image", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--check-compression")
     args = parser.parse_args()
 
     if args.image:
@@ -101,7 +110,7 @@ def main():
         return
 
     for dataset_name in datasets:
-        run_one(dataset_name)
+        run_one(dataset_name, args.check_compression)
 
 
 if __name__ == "__main__":
