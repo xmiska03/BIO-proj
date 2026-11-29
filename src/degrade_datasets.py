@@ -1,6 +1,6 @@
 """Dataset degradation script.
 
-Usage: python scripts/degrade_datasets.py
+Usage: python src/degrade_datasets.py
 
 Degrades the datasets using JPEG compression, resizing, adding noise
 and "repeated sharing" (multiple cycles of resizing and compression).

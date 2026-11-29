@@ -1,6 +1,6 @@
 """This script generates figures for the documentation.
 
-Usage: python scripts/visualize_results.py
+Usage: python src/visualize_results.py
 
 Divedes the results into eight categories by dataset and type of degradation.
 The following figures are created in each category:

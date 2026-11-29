@@ -2,8 +2,8 @@
 Generate dataset JSON files for original and degraded images
 
 Usage:
-    python scripts/prepare_json.py
-    python scripts/prepare_json.py --use-preprocessed
+    python src/prepare_json.py
+    python src/prepare_json.py --use-preprocessed
 
 Creates JSON files in data_json/unpreprocessed/ by default
 With --use-preprocessed, uses aligned face images from frames/

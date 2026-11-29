@@ -54,7 +54,7 @@ for detector in effort ucf; do
 
         echo "=== $detector / $dataset ==="
 
-        python scripts/test_dfb.py \
+        python src/test_dfb.py \
             --detector_path "training/config/detector/$detector.yaml" \
             --weights_path "$weights" \
             --test_dataset "$dataset" \

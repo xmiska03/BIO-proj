@@ -4,9 +4,9 @@ Evaluate GenD detectors or predict a single image
 Environment: gend
 
 Usage:
-    python scripts/test_gend.py --model PE --test_dataset DeepFakeFace HiDF
-    python scripts/test_gend.py --model CLIP --test_dataset DeepFakeFace_jpeg_85 --use-preprocessed
-    python scripts/test_gend.py --model PE --image path/to/image.jpg
+    python src/test_gend.py --model PE --test_dataset DeepFakeFace HiDF
+    python src/test_gend.py --model CLIP --test_dataset DeepFakeFace_jpeg_85 --use-preprocessed
+    python src/test_gend.py --model PE --image path/to/image.jpg
 
 Uses unpreprocessed images by default, or aligned faces with --use-preprocessed
 Saves predictions and metrics to results/<mode>/<detector>/<dataset>/<degradation>/

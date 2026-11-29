@@ -4,10 +4,10 @@ Evaluate DeepfakeBench detectors or predict a single image
 Environment: deepfakebench
 
 Usage:
-    python scripts/test_dfb.py --detector_path training/config/detector/ucf.yaml \
+    python src/test_dfb.py --detector_path training/config/detector/ucf.yaml \
         --weights_path training/weights/ucf_best.pth \
         --test_dataset DeepFakeFace HiDF
-    python scripts/test_dfb.py --detector_path training/config/detector/ucf.yaml \
+    python src/test_dfb.py --detector_path training/config/detector/ucf.yaml \
         --weights_path training/weights/ucf_best.pth \
         --test_dataset DeepFakeFace --use-preprocessed
 

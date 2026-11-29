@@ -4,7 +4,7 @@ Apply a selected degradation to a single image.
 Environment: deepfakebench
 
 Usage:
-    python scripts/degrade_image.py --image input.jpg --output degraded.png --operation jpeg --intensity 50
+    python src/degrade_image.py --image input.jpg --output degraded.png --operation jpeg --intensity 50
 """
 
 import argparse

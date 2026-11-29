@@ -50,7 +50,7 @@ for model in PE CLIP; do
 
         echo "=== $detector / $dataset ==="
 
-        python scripts/test_gend.py \
+        python src/test_gend.py \
             --model "$model" \
             --test_dataset "$dataset" \
             "${mode_args[@]}"

@@ -2,6 +2,16 @@
 
 Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úspěšnost detektorů deepfake obličejů, a navrhnout opatření, které jejich robustnost zlepší.
 
+## Odkaz na Github repozitář
+
+https://github.com/xmiska03/BIO-proj
+
+## Verze Pythonu
+
+Pro spuštění částí projektu, které nespouštějí DeepfakeBench/GenD, stačí Python 3.14.7 a balíčky z `requirements.txt`.
+
+Jinak se používá prostředí DeepfakeBench nebo GenD, viz sekce [Spuštění projektu na MetaCentru](#Spuštění-projektu-na-MetaCentru).
+
 ## Detektory
 
 | Detektor | Publikace | Konference | Implementace |
@@ -13,19 +23,17 @@ Cílem projektu je otestovat, jak základní obrazové operace ovlivňují úsp�
 
 ## Datové sady
 
-Odkaz na stažení dat:
+Odkaz na stažení datových sad vrátaně degradovaných verzí:
 
 https://nextcloud.fit.vutbr.cz/s/SECtq8YYX9q3bEZ
 
 - DeepFakeFace
   - V projektu je použita podmnožina manuálně vybraných 300 vhodných vzorků.
   - Odkaz: https://huggingface.co/datasets/OpenRL/DeepFakeFace
-  - `manually_select_dff.py`
 
 - Human-Indistinguishable Deepfake (HiDF)
   - V projektu je použita podmnožina 300 vzorků.
   - Odkaz: https://github.com/DSAIL-SKKU/HiDF
-  - `download_hidf.py`
 
 <table>
   <tr>
@@ -114,23 +122,11 @@ https://nextcloud.fit.vutbr.cz/s/SECtq8YYX9q3bEZ
 
 *V každém cyklu proběhne zmenšení na 90% a JPEG komprese s 50% kvalitou.
 
-## Předzpracování
-
-- stáhnout soubor [shape_predictor_81_face_landmarks.dat](https://github.com/SCLBD/DeepfakeBench/releases/download/v1.0.0/shape_predictor_81_face_landmarks.dat) do `external/DeepfakeBench/preprocessing/dlib_tools`
-
-- v souboru `external/DeepfakeBench/preprocessing/config.yaml` nastavit na 4. řádku  `default: 'DeepFakeFace'` (nebo `default: 'HiDF'`)
-
-- předzpracování aktuálně nastaveného datasetu:
-
-```bash
-cd external/DeepfakeBench/preprocessing
-python preprocess.py
-```
 
 ### Vytvoření JSONů pro předzpracované datasety
 
 ```bash
-python scripts/prepare_json.py --use-preprocessed
+python src/prepare_json.py --use-preprocessed
 ```
 
 ## Spuštění projektu na MetaCentru
@@ -237,17 +233,17 @@ curl -fL --retry 3 \
 
 2. `mamba activate path/to/deepfakebench`
 
-3. `python scripts/degrade_datasets.py`
+3. `python src/degrade_datasets.py`
 
-4. `python scripts/preprocess_data.py`
+4. `python src/preprocess_data.py`
 
-5. `python scripts/prepare_json.py --use-preprocessed`
+5. `python src/prepare_json.py --use-preprocessed`
 
-6. `qsub -V -v USE_PREPROCESSED=1 scripts/test_dfb.sh`
+6. `qsub -V -v USE_PREPROCESSED=1 src/test_dfb.sh`
 
 7. `mamba activate path/to/gend`
 
-8. `qsub -V -v USE_PREPROCESSED=1 scripts/test_gend.sh`
+8. `qsub -V -v USE_PREPROCESSED=1 src/test_gend.sh`
 
 ## Predikce modelů pro daný obrázek
 
@@ -255,4 +251,4 @@ curl -fL --retry 3 \
 
 2. `mamba activate path/to/deepfakebench`
 
-3. `bash scripts/predict.sh --image path/to/image.jpg [--use-preprocessed]`
+3. `bash src/predict.sh --image IMAGE [--operation OP --intensity N] [--use-preprocessed]`

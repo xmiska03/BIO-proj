@@ -4,10 +4,10 @@ Run DeepfakeBench face detection, alignment and cropping
 Environment: deepfakebench
 
 Usage:
-    python scripts/preprocess_data.py
-    python scripts/preprocess_data.py --check-compression
-    python scripts/preprocess_data.py --dataset DeepFakeFace_jpeg_85
-    python scripts/preprocess_data.py --image input.jpg --output aligned.png
+    python src/preprocess_data.py
+    python src/preprocess_data.py --check-compression
+    python src/preprocess_data.py --dataset DeepFakeFace_jpeg_85
+    python src/preprocess_data.py --image input.jpg --output aligned.png
 
 Preprocesses all datasets in data/ by default, or a selected dataset or image
 Uses the modified DeepfakeBench preprocessing implementation

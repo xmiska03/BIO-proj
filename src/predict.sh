@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Predict on one image with Effort, UCF, GenD-PE, and GenD-CLIP
-# Usage: bash scripts/predict.sh --image IMAGE [--operation OP --intensity N] [--use-preprocessed]
+# Usage: bash src/predict.sh --image IMAGE [--operation OP --intensity N] [--use-preprocessed]
 # Activate either deepfakebench or gend before running
 
 set -euo pipefail
 
 usage() {
-    echo "Usage: bash scripts/predict.sh --image IMAGE [--operation OP --intensity N] [--use-preprocessed]" >&2
+    echo "Usage: bash src/predict.sh --image IMAGE [--operation OP --intensity N] [--use-preprocessed]" >&2
     exit 2
 }
 
@@ -74,7 +74,7 @@ conda activate "$env_parent/deepfakebench"
 
 if [[ -n "$operation" ]]; then
     tmp_dir="$(mktemp -d)"
-    python scripts/degrade_image.py \
+    python src/degrade_image.py \
         --image "$image" \
         --output "$tmp_dir/degraded.png" \
         --operation "$operation" \
@@ -84,7 +84,7 @@ fi
 
 if $use_preprocessed; then
     [[ -n "$tmp_dir" ]] || tmp_dir="$(mktemp -d)"
-    python scripts/preprocess_data.py \
+    python src/preprocess_data.py \
         --image "$image" \
         --output "$tmp_dir/aligned.png"
     image="$tmp_dir/aligned.png"
@@ -116,12 +116,12 @@ run_model() {
 printf '%-12s %s\n' 'Detector' 'Score(fake)  Decision'
 
 # DeepfakeBench detectors
-run_model effort python scripts/test_dfb.py \
+run_model effort python src/test_dfb.py \
     --detector_path training/config/detector/effort.yaml \
     --weights_path training/weights/effort_clip_L14_trainOn_FaceForensic.pth \
     --image "$image"
 
-run_model ucf python scripts/test_dfb.py \
+run_model ucf python src/test_dfb.py \
     --detector_path training/config/detector/ucf.yaml \
     --weights_path training/weights/ucf_best.pth \
     --image "$image"
@@ -129,10 +129,10 @@ run_model ucf python scripts/test_dfb.py \
 # GenD detectors
 conda activate "$env_parent/gend"
 
-run_model gend_pe python scripts/test_gend.py \
+run_model gend_pe python src/test_gend.py \
     --model PE \
     --image "$image"
 
-run_model gend_clip python scripts/test_gend.py \
+run_model gend_clip python src/test_gend.py \
     --model CLIP \
     --image "$image"
