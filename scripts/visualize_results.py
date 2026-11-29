@@ -22,13 +22,17 @@ import matplotlib.pyplot as plt
 
 
 RESULTS_DIRECTORY = "results/preprocessed"
+RESULTS_WITH_CHECK_DIRECTORY = "results/preprocessed_check"
 FIGURES_DIRECTORY = "figures"
 DATASETS = ["DeepFakeFace", "HiDF"]
 DETECTORS = ["effort", "gend_clip", "gend_pe", "ucf"]
 DEGRADATIONS = ["jpeg", "resize", "sharing", "noise"]
 COLORS = ["#5D75C4", "#CA7243", "#4BAA43", "#8D5DA3"]
+COLORS2 = ["#5D75C4", "#CA43BA", "#4BAA43", "#7B4934"]
 DOUBLE_COLORS = ["#ABBBF5", "#435DB1", "#EAB699", "#D06A34", 
                  "#A5D8A0", "#2CA721", "#DAA9F0", "#7A3F96"]
+DOUBLE_COLORS2 = ["#ABBBF5", "#435DB1", "#EA99DF", "#D034BB", 
+                 "#A5D8A0", "#2CA721", "#B58E71", "#543919"]
 
 DEGRADATION_NAMES_DICT = {
     "jpeg": "JPEG komprese", 
@@ -71,7 +75,7 @@ def load_data(dir):
     return pd.DataFrame(data)
 
 
-def plot_auc(df, dataset, degradation):
+def plot_auc(df, dataset, degradation, with_check=False):
     """
     @brief Plots AUC for each detector and saves the figure.
     @param df DataFrame containing the data.
@@ -84,6 +88,9 @@ def plot_auc(df, dataset, degradation):
         df["degradation"].isin(degradation_labels) 
         & (df["dataset"] == dataset)
     ]
+    colors = COLORS
+    if with_check:
+        colors = COLORS2
 
     pivot = df_to_plot.pivot(
         index="degradation",
@@ -96,7 +103,7 @@ def plot_auc(df, dataset, degradation):
         figsize=(7, 4),
         width=0.6,
         rot=0,
-        color=COLORS,
+        color=colors,
         zorder=2
     )
 
@@ -113,13 +120,16 @@ def plot_auc(df, dataset, degradation):
     plt.grid(axis="y", alpha=0.3)
     plt.tight_layout()
 
-    path = Path(f"{FIGURES_DIRECTORY}/AUC_{dataset}_{degradation}.pdf")
+    filename = f"AUC_{dataset}_{degradation}"
+    if with_check:
+        filename = filename + "_with_check"
+    path = Path(f"{FIGURES_DIRECTORY}/{filename}.pdf")
     path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(path, bbox_inches="tight")
     plt.close()
 
 
-def plot_fpr_fnr(df, dataset, degradation):
+def plot_fpr_fnr(df, dataset, degradation, with_check=False):
     """
     @brief Plots FPR and FNR for each detector and saves the figure.
     @param df DataFrame containing the data.
@@ -132,6 +142,9 @@ def plot_fpr_fnr(df, dataset, degradation):
         df["degradation"].isin(degradation_labels) 
         & (df["dataset"] == dataset)
     ]
+    colors = DOUBLE_COLORS
+    if with_check:
+        colors = DOUBLE_COLORS2
 
     pivot = df_to_plot.pivot(
         index="degradation",
@@ -146,7 +159,7 @@ def plot_fpr_fnr(df, dataset, degradation):
         figsize=(7, 4),
         width=0.6,
         rot=0,
-        color=DOUBLE_COLORS,
+        color=colors,
         zorder=2
     )
 
@@ -163,18 +176,22 @@ def plot_fpr_fnr(df, dataset, degradation):
     plt.grid(axis="y", alpha=0.3)
     plt.tight_layout()
 
-    path = Path(f"{FIGURES_DIRECTORY}/FPR_FNR_{dataset}_{degradation}.pdf")
+    filename = f"FPR_FNR_{dataset}_{degradation}"
+    if with_check:
+        filename = filename + "_with_check"
+    path = Path(f"{FIGURES_DIRECTORY}/{filename}.pdf")
     path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(path, bbox_inches="tight")
     plt.close()
 
 
-def plot_preprocessing(df, dataset, degradation):
+def plot_preprocessing(df, dataset, degradation, with_check=False):
     """
     @brief Plots preprocessing success as a pie chart and saves the figure.
     @param df DataFrame containing the data.
     @param dataset Name of the dataset to select. 
     @param degradation Type of degradation to select.
+    @param with_check Whether JPEG compression check was included in preprocessing.
     """
     degradation_labels = ["clean"] + DEGRADATION_LABELS_DICT[degradation]
     df_to_plot = df[
@@ -184,19 +201,25 @@ def plot_preprocessing(df, dataset, degradation):
     ]
 
     _, axes = plt.subplots(1, len(degradation_labels), figsize=(7, 3))
+    main_color = COLORS[0]
+    if with_check:
+        main_color = COLORS[2]
 
     for ax, degr_label in zip(axes, degradation_labels):
         rate = df_to_plot[df_to_plot["degradation"] == degr_label]["preprocessed_rate"].iloc[0]
         ax.pie(
             [rate, 1 - rate],
             startangle=90,
-            colors=[COLORS[0], "white"]
+            colors=[main_color, "white"]
         )
         ax.set_title(degr_label)
 
     plt.tight_layout()
 
-    path = Path(f"{FIGURES_DIRECTORY}/preprocessing_{dataset}_{degradation}.pdf")
+    filename = f"preprocessing_{dataset}_{degradation}"
+    if with_check:
+        filename = filename + "_with_check"
+    path = Path(f"{FIGURES_DIRECTORY}/{filename}.pdf")
     path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(path, bbox_inches="tight")
     plt.close()
@@ -266,13 +289,14 @@ def plot_scores(dataset, degradation_label, detector):
 
 def main():
     # part 1: visualize statistics
-    """
+    
     df = load_data(RESULTS_DIRECTORY)
 
     df["FPR"] = df["fp"] / (df["fp"] + df["tn"])
     df["FNR"] = df["fn"] / (df["fn"] + df["tp"])
     df["preprocessed_rate"] = df["processed"] / df["total_input"]
 
+    """
     for dataset in DATASETS:
         for degradation in DEGRADATIONS:
             plot_auc(df, dataset, degradation)
@@ -281,13 +305,41 @@ def main():
 
     for degradation in DEGRADATIONS:        
         create_accuracy_table(df, degradation)
-    """
         
-    # part 2: visualize scores
+    # part 2: visualize scores   
     # only for effort and chosen operations
+    
     for degradation_label in ["clean", "jpeg_10", "resize_30", "sharing_8", "noise_40"]:
         for dataset in DATASETS:
             plot_scores(dataset, degradation_label, "effort")
+    """
+
+    # part 3: visualize statics for jpeg compression with compression check
+    degradation = "jpeg"
+    df_check = load_data(RESULTS_WITH_CHECK_DIRECTORY)
+    
+    df_check["FPR"] = df_check["fp"] / (df_check["fp"] + df_check["tn"])
+    df_check["FNR"] = df_check["fn"] / (df_check["fn"] + df_check["tp"])
+    df_check["preprocessed_rate"] = df_check["processed"] / df_check["total_input"]
+    
+    for dataset in DATASETS:
+        plot_preprocessing(df_check, dataset, degradation, with_check=True)
+
+    # create a combined dataframe and plot figures for effort and gend_pe without/with check
+    df["detector"] = df["detector"].replace("effort", "effort-after-check")
+    df["detector"] = df["detector"].replace("ucf", "ucf-after-check")
+    df["detector"] = df["detector"].replace("gend_pe", "gend_pe-after-check")
+    df["detector"] = df["detector"].replace("gend_clip", "gend_clip-after-check")
+    df_combined = pd.concat([df, df_check], ignore_index=True)
+    detectors_to_plot = ["effort", "effort-after-check", "gend_pe", "gend_pe-after-check"]
+    df_combined_filtered = df_combined[
+        df_combined["detector"].isin(detectors_to_plot)
+    ]
+
+    for dataset in DATASETS:
+        plot_auc(df_combined_filtered, dataset, degradation, with_check=True)
+        plot_fpr_fnr(df_combined_filtered, dataset, degradation, with_check=True)
+
 
 
 if __name__ == "__main__":
