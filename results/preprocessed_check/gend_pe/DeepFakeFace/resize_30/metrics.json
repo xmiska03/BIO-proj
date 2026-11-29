@@ -1,0 +1,25 @@
+{
+  "detector": "gend_pe",
+  "dataset": "DeepFakeFace",
+  "degradation": "resize_30",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 294,
+  "preprocessing_failed": 6,
+  "detection_rate": 0.98,
+  "accuracy": 0.7074829931972789,
+  "auc": 0.7865308956260125,
+  "ap": 0.7982106130782712,
+  "f1_fake": 0.7425149700598802,
+  "f1_macro": 0.701966146447263,
+  "precision_fake": 0.656084656084656,
+  "recall_fake": 0.8551724137931035,
+  "specificity": 0.5637583892617449,
+  "eer": 0.2896551724137931,
+  "confusion_matrix": {
+    "tp": 124,
+    "tn": 84,
+    "fp": 65,
+    "fn": 21
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "detector": "gend_pe",
+  "dataset": "HiDF",
+  "degradation": "jpeg_50",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 299,
+  "preprocessing_failed": 1,
+  "detection_rate": 0.9966666666666667,
+  "accuracy": 0.9230769230769231,
+  "auc": 0.9693512304250559,
+  "ap": 0.976188288587525,
+  "f1_fake": 0.9245901639344263,
+  "f1_macro": 0.9230459352095339,
+  "precision_fake": 0.9038461538461539,
+  "recall_fake": 0.9463087248322147,
+  "specificity": 0.9,
+  "eer": 0.08053691275167785,
+  "confusion_matrix": {
+    "tp": 141,
+    "tn": 135,
+    "fp": 15,
+    "fn": 8
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "detector": "ucf",
+  "dataset": "HiDF",
+  "degradation": "noise_15",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 300,
+  "preprocessing_failed": 0,
+  "detection_rate": 1.0,
+  "accuracy": 0.5033333333333333,
+  "auc": 0.5840888888888889,
+  "ap": 0.5577079807520495,
+  "f1_fake": 0.013245033112582783,
+  "f1_macro": 0.3406982403870263,
+  "precision_fake": 1.0,
+  "recall_fake": 0.006666666666666667,
+  "specificity": 1.0,
+  "eer": 0.42000000000000004,
+  "confusion_matrix": {
+    "tp": 1,
+    "tn": 150,
+    "fp": 0,
+    "fn": 149
+  }
+}

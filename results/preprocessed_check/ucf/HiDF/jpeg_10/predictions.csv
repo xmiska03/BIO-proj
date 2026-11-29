@@ -1,0 +1,6 @@
+sample_id,label,score_fake,predicted_label,path
+fake_c14567_c14308,1,0.005172962322831154,0,data/HiDF_jpeg_10/fake/frames/c14567_c14308_jpeg_10/c14567_c14308_jpeg_10.png
+fake_c24554_c23400,1,0.14362765848636627,0,data/HiDF_jpeg_10/fake/frames/c24554_c23400_jpeg_10/c24554_c23400_jpeg_10.png
+real_c14567,0,0.0043324995785951614,0,data/HiDF_jpeg_10/real/frames/c14567_jpeg_10/c14567_jpeg_10.png
+real_c23806,0,0.05948098376393318,0,data/HiDF_jpeg_10/real/frames/c23806_jpeg_10/c23806_jpeg_10.png
+real_c24554,0,0.493558406829834,0,data/HiDF_jpeg_10/real/frames/c24554_jpeg_10/c24554_jpeg_10.png

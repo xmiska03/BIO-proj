@@ -87,7 +87,7 @@ def main():
     group.add_argument("--dataset", type=str)
     group.add_argument("--image", type=Path)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--check-compression")
+    parser.add_argument("--check-compression", action="store_true")
     args = parser.parse_args()
 
     if args.image:

@@ -1,0 +1,25 @@
+{
+  "detector": "ucf",
+  "dataset": "HiDF",
+  "degradation": "jpeg_30",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 251,
+  "preprocessing_failed": 49,
+  "detection_rate": 0.8366666666666667,
+  "accuracy": 0.6095617529880478,
+  "auc": 0.6620193531958237,
+  "ap": 0.6617770631435602,
+  "f1_fake": 0.33783783783783783,
+  "f1_macro": 0.5305008398228738,
+  "precision_fake": 0.8620689655172413,
+  "recall_fake": 0.21008403361344538,
+  "specificity": 0.9696969696969697,
+  "eer": 0.3787878787878788,
+  "confusion_matrix": {
+    "tp": 25,
+    "tn": 128,
+    "fp": 4,
+    "fn": 94
+  }
+}

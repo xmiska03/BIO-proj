@@ -1,0 +1,25 @@
+{
+  "detector": "effort",
+  "dataset": "HiDF",
+  "degradation": "sharing_4",
+  "threshold": 0.5,
+  "total_input": 300,
+  "processed": 299,
+  "preprocessing_failed": 1,
+  "detection_rate": 0.9966666666666667,
+  "accuracy": 0.8695652173913043,
+  "auc": 0.9611185682326622,
+  "ap": 0.9521682309006121,
+  "f1_fake": 0.8835820895522389,
+  "f1_macro": 0.8676465580841042,
+  "precision_fake": 0.8,
+  "recall_fake": 0.9866666666666667,
+  "specificity": 0.7516778523489933,
+  "eer": 0.10738255033557047,
+  "confusion_matrix": {
+    "tp": 148,
+    "tn": 112,
+    "fp": 37,
+    "fn": 2
+  }
+}
