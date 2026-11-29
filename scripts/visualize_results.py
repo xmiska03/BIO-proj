@@ -8,6 +8,8 @@ The following figures are created in each category:
     - FPR and FNR for every detector
     - preprocessing success
 
+Also creates histograms of scores for chosen detectors, datasets and types of degradation. 
+
 @file visualize_results.py
 @author Zuzana Miškaňová (xmiska03)
 """
@@ -232,7 +234,39 @@ def create_accuracy_table(df, degradation):
         print(" & ".join(row) + r" \\")
 
 
+def plot_scores(dataset, degradation_label, detector):
+    df = pd.read_csv(f"results/preprocessed/{detector}/{dataset}/{degradation_label}/predictions.csv")
+    real_scores = df[df["label"] == 0]["score_fake"]
+    fake_scores = df[df["label"] == 1]["score_fake"]
+    fig, ax = plt.subplots(figsize=(7,3))
+    bins = 25
+
+    ax.hist(
+        [real_scores, fake_scores],
+        bins=bins,
+        range=(0, 1),
+        label=["real (target=0)", "fake (target=1)"],
+        color=["green", "red"],
+        alpha=0.7
+    )
+
+    ax.axvline(x=0.5, color="black", linestyle="--", label="rozh. práh = 0.5")
+    ax.set_xlabel("Skóre")
+    ax.set_ylabel("Počet snímků")
+    ax.set_ylim(0, 77)
+    ax.set_title(f"{dataset}, {degradation_label}, {DETECTOR_LABELS_DICT[detector]} - rozložení skóre")
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+
+    path = Path(f"{FIGURES_DIRECTORY}/scores_{dataset}_{degradation_label}_{detector}.pdf")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
+    # part 1: visualize statistics
+    """
     df = load_data(RESULTS_DIRECTORY)
 
     df["FPR"] = df["fp"] / (df["fp"] + df["tn"])
@@ -247,6 +281,13 @@ def main():
 
     for degradation in DEGRADATIONS:        
         create_accuracy_table(df, degradation)
+    """
+        
+    # part 2: visualize scores
+    # only for effort and chosen operations
+    for degradation_label in ["clean", "jpeg_10", "resize_30", "sharing_8", "noise_40"]:
+        for dataset in DATASETS:
+            plot_scores(dataset, degradation_label, "effort")
 
 
 if __name__ == "__main__":
